@@ -46,7 +46,7 @@
 .avpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;max-height:260px;overflow:auto}
 .avpick div{aspect-ratio:1;border-radius:50%;background:#232731 center 20%/cover no-repeat;cursor:pointer;border:2px solid transparent}
 .avpick div:hover{border-color:var(--accent)}
-.fv-head{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.fv-head{display:flex;align-items:center;gap:10px 14px;margin:4px 0 6px;flex-wrap:wrap}
 .fv-head .av{width:56px;height:56px;font-size:22px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-top:10px}
 .fcard{position:relative}
@@ -79,8 +79,8 @@
 .msg{max-width:85%;padding:7px 10px;border-radius:12px;background:var(--panel2);font-size:13.5px;line-height:1.4;word-break:break-word;white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:#3a2b14;border:1px solid #5a4220}
 .msg small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
-.chatin{display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
-.chatin textarea{flex:1;resize:none;height:40px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;outline:none}
+.chatin{display:flex;gap:6px;align-items:stretch;padding-top:8px;border-top:1px solid var(--line)}
+.chatin textarea{flex:1;resize:none;height:44px!important;min-height:0!important;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;outline:none}
 .chatin textarea:focus{border-color:var(--accent)}
 .fr .cbtn{margin-left:auto;background:none;border:1px solid transparent;border-radius:8px;padding:4px 8px;color:var(--muted);cursor:pointer;font-size:15px;position:relative}
 .fr .cbtn:hover{border-color:var(--line);color:var(--text)}
@@ -98,6 +98,26 @@
 .fsp i{position:absolute;bottom:4px;width:8px;height:8px;border-radius:50%}
 .nf-form{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
 .nf-form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* v16 */
+.av[data-bigav]{cursor:zoom-in}
+.chat-head{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.chat-head .btn{padding:4px 10px;font-size:12.5px}
+.chatw{height:calc(100vh - 150px)}
+.msg.day{align-self:center;background:none;color:var(--muted);font-size:11px;padding:2px}
+.fv-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 6px}
+.fv-bar .tchips{display:flex;gap:6px}
+.fv-bar .tchips button{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:4px 11px;color:var(--muted);cursor:pointer;font-size:12.5px}
+.fv-bar .tchips button.on{border-color:var(--accent);color:var(--text);background:#2a2216}
+.fcard{cursor:pointer}
+.fcard:hover .cv{outline:2px solid var(--accent);outline-offset:1px}
+.fgm h3{margin:0 0 4px;font-size:20px;padding:0}
+.fgm .cm{background:var(--panel2);border-radius:8px;padding:9px 11px;margin-top:12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.fgm .achb{height:6px;border-radius:3px;background:#ffffff14;margin-top:4px;overflow:hidden}
+.fgm .achb i{display:block;height:100%;background:var(--accent)}
+.fgx{position:absolute;top:8px;right:8px}
+.spine.fsp2 .tt{pointer-events:none}
+body.nfp-open.fview main{padding-right:380px}
+@media (max-width:560px){ .fgm{grid-template-columns:1fr} .fgm .cv{max-width:180px} }
 </style>
 
 <div class="back" id="netBack">
@@ -131,6 +151,8 @@
   <div class="nfp-body" id="nfBody"></div>
 </div>
 <input type="file" id="avFile" accept="image/*" hidden>
+<div class="back" id="fgBack"><div class="modal" style="width:min(660px,100%);position:relative" id="fgModal"></div></div>
+<div class="back" id="avBigBack" style="cursor:zoom-out;flex-direction:column;gap:12px"><img class="avbig" id="avBigImg" alt=""><div id="avBigName" style="font-size:18px;font-weight:700"></div></div>
 
 <script>
 "use strict";
@@ -212,7 +234,7 @@ const NET = (() => {
     const n = badgeN(), onl = [...friends.values()].filter(isOnline).length;
     el.innerHTML = `<div class="nb">${myUser.av?`<span class="av" style="width:22px;height:22px;background-image:url('${E(myUser.av)}');background-position:center 20%"></span>`:""}<span class="dot on"></span><span class="nick">${E(myUser.nick)}</span><span style="font-size:12px">· друзья${onl?` ${onl} в сети`:""}</span>${n?`<span class="badge">${n}</span>`:""}</div>`;
   }
-  const badgeN = () => reqIn.filter(r=>r.status==="pending").length + inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch" && x.status==="done").length;
+  const badgeN = () => reqIn.filter(r=>r.status==="pending").length + inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch" && x.status==="done").length + chatUnreadAll();
   const isOnline = f => f.status && f.status.lastSeen && (Date.now() - f.status.lastSeen.toMillis()) < ONLINE_MS && !f.status.off;
 
   /* ---------- вход / регистрация ---------- */
@@ -379,11 +401,11 @@ const NET = (() => {
     // чат: последние 60 сообщений
     f.msgs = [];
     const u3 = F.onSnapshot(F.query(F.collection(db, "chats", f.pid, "msgs"), F.orderBy("at", "desc"), F.limit(60)), s => {
-      const old = new Set(f.msgs.map(x=>x.id)); f.msgs = s.docs.map(x=>({id:x.id, ...x.data()})).reverse();
-      if(seen && seen.ready && f.msgsLoaded) for(const x of f.msgs) if(!old.has(x.id) && x.from !== me.uid && !(view.chat===f.uid && $("#frBack").classList.contains("show")))
+      const old = new Set(f.msgs.map(x=>x.id)); f.msgs = s.docs.map(x=>({id:x.id, ...x.data({serverTimestamps:"estimate"})})).reverse();
+      if(seen && seen.ready && f.msgsLoaded) for(const x of f.msgs) if(!old.has(x.id) && x.from !== me.uid && !chatOpenFor(f.uid))
         pop(`💬 <b>${E(f.nick)}</b>: ${E(x.text.length>80 ? x.text.slice(0,80)+"…" : x.text)}`, {av: f.av, go: () => openChat(f.uid)});
       f.msgsLoaded = true;
-      if(view.chat===f.uid && $("#frBack").classList.contains("show")) markRead(f);
+      if(chatOpenFor(f.uid)) markRead(f);
       refresh(); }, e => console.warn("chat", e));
     f.unsub = () => { u1(); u2(); u3(); };
   }
@@ -417,7 +439,8 @@ const NET = (() => {
   let rT = null;
   function refresh(){ clearTimeout(rT); rT = setTimeout(()=>{ foot();
     const ae = document.activeElement, typing = ae && $("#frBack").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName);
-    if($("#frBack").classList.contains("show") && !typing && !view.form) renderFr();
+    if($("#frBack").classList.contains("show") && view.chat && $("#chatLog")) updateChat();
+    else if($("#frBack").classList.contains("show") && !typing && !view.form) renderFr();
     else if(myUser){ const inN = inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch"&&x.status==="done").length; $("#nfInboxN").style.display = inN ? "" : "none"; $("#nfInboxN").textContent = inN; }
     if(NET_fview){ if(!friends.has(NET_fview)) leaveFriend(); render(); } }, 60); }
 
@@ -503,6 +526,23 @@ const NET = (() => {
       toast(type==="ch" ? `🎯 Вызов отправлен: ${f.nick}` : `💡 Совет отправлен: ${f.nick}`); }catch(e){ toast(errText(e), true); }
   }
   async function setSt(x, status, extra){ try{ x.status = status; await F.updateDoc(d("inbox", x.id), Object.assign({status, updated: F.serverTimestamp(), ext: false}, extra||{})); }catch(e){ toast(errText(e), true); } }
+  function askDate(title, val){
+    return new Promise(res => {
+      $("#askTitle").textContent = title;
+      $("#askText").innerHTML = `<div class="net-lbl">Новый срок</div><input class="net-in" id="askInp" type="date" min="${today()}" value="${E(val||"")}">`;
+      $("#askBack").classList.add("show"); setTimeout(()=>{ const i=$("#askInp"); i && i.focus(); }, 30);
+      const done = ok => { $("#askBack").classList.remove("show"); $("#askYes").onclick = $("#askNo").onclick = null; res(ok ? $("#askInp").value : null); };
+      $("#askYes").onclick = () => done(true); $("#askNo").onclick = () => done(false);
+    });
+  }
+  async function extendCh(x){
+    if(!x) return;
+    const base = x.until && x.until >= today() ? x.until : today();
+    const dflt = new Date(new Date(base).getTime() + 7*864e5).toISOString().slice(0,10);
+    const v = await askDate(`Продлить вызов «${x.game}» для ${x.toNick}`, dflt); if(!v) return;
+    if(v < today()){ toast("Срок не может быть в прошлом", true); return; }
+    await setSt(x, "accepted", {until: v, ext: true}); toast(`Срок вызова «${x.game}» продлён до ${fmtD(v)}`);
+  }
   async function addToWish(x){
     if(lib.games.some(g=>g.title.toLowerCase()===x.game.toLowerCase())){ toast("Эта игра уже есть в твоём списке"); return; }
     const g = {id:"g"+Date.now().toString(36), order:Math.max(0,...lib.games.map(y=>y.order||0))+1, added:today(), updated:new Date().toISOString(),
@@ -516,7 +556,7 @@ const NET = (() => {
   function avStyle(av){ return av ? ` style="background-image:url('${E(av)}');background-position:center 20%"` : ""; }
   function avatar(f, big){
     const st = f.av ? avStyle(f.av) : "";
-    return `<div class="av"${st}${big?' data-bigav="1"':""}>${f.av?"":E((f.nick||"?")[0].toUpperCase())}<i class="${isOnline(f)?"on":""}"></i></div>`;
+    return `<div class="av"${st}${big?` data-bigav="${E(f.uid)}" title="Открыть аватарку"`:""}>${f.av?"":E((f.nick||"?")[0].toUpperCase())}<i class="${isOnline(f)?"on":""}"></i></div>`;
   }
   function myAvatar(){ return `<div class="av me" id="nfMeAvBtn" title="Сменить аватарку"${avStyle(myUser.av)}>${myUser.av?"":E((myUser.nick||"?")[0].toUpperCase())}</div>`; }
   async function setAvatar(av){
@@ -541,10 +581,10 @@ const NET = (() => {
   }
 
   /* ---------- боковая панель «Друзья» ---------- */
-  function openFriends(){ $("#frBack").classList.add("show"); renderFr(); }
-  function closePanel(){ $("#frBack").classList.remove("show"); view.form = null; view.avmenu = false; }
+  function openFriends(){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr(); }
+  function closePanel(){ $("#frBack").classList.remove("show"); document.body.classList.remove("nfp-open"); view.form = null; view.avmenu = false; view.chat = null; }
   function lastSeenText(f){
-    if(isOnline(f)) return f.status.playing ? `<small class="pl">▶ играет в ${E(f.status.playing)}</small>` : `<small style="color:var(--done)">в сети</small>`;
+    if(isOnline(f)) return f.status.playing ? `<small class="pl">▶ ${f.status.pc?`<span class="plg" style="background-image:url('${E(f.status.pc)}')"></span>`:""}играет в ${E(f.status.playing)}</small>` : `<small style="color:var(--done)">в сети</small>`;
     if(!f.status || !f.status.lastSeen) return `<small>не в сети</small>`;
     const m = Math.round((Date.now()-f.status.lastSeen.toMillis())/60000);
     const t = m < 60 ? `${m} мин` : m < 1440 ? `${Math.round(m/60)} ч` : `${Math.round(m/1440)} дн`;
@@ -559,6 +599,8 @@ const NET = (() => {
     const B = $("#nfBody");
     const top = view.avmenu ? avMenuHTML() : "";
     if(view.tab==="inbox"){ B.innerHTML = top + inboxHTML(); return; }
+    if(view.chat && friends.has(view.chat)){ B.innerHTML = chatHTML(friends.get(view.chat)); updateChat(true); return; }
+    view.chat = null;
     const f = friends.get(view.friend);
     const form = view.form && f ? formHTML(view.form, f) : "";
     const pin = reqIn.filter(r=>r.status==="pending"), pout = reqOut.filter(r=>r.status==="pending");
@@ -569,9 +611,12 @@ const NET = (() => {
       + pin.map(r=>`<div class="req">👋 <b>${E(r.fromNick)}</b> хочет дружить<div class="bt"><button class="btn primary" data-acc="${r.id}">Принять</button><button class="btn" data-dec="${r.id}">Отклонить</button></div></div>`).join("")
       + pout.map(r=>`<div class="req" style="color:var(--muted)">⏳ Ждём ответа: <b>${E(r.toNick)}</b> <span class="net-link" data-dec="${r.id}" style="float:right">отменить</span></div>`).join("")
       + `<div class="nf-sec">Друзья${fl.length?` · ${fl.length}`:""}</div>`
-      + (fl.length ? fl.map(f=>`<div class="fr ${NET_fview===f.uid?"on":""}" data-fr="${f.uid}">${avatar(f)}<div style="min-width:0;flex:1"><div>${E(f.nick)}</div>${lastSeenText(f)}</div></div>`).join("")
+      + (fl.length ? fl.map(f=>`<div class="fr ${NET_fview===f.uid?"on":""}" data-fr="${f.uid}">${avatar(f)}<div style="min-width:0;flex:1"><div>${E(f.nick)}</div>${lastSeenText(f)}</div><button class="cbtn" data-chat="${f.uid}" title="Написать ${E(f.nick)}">💬${unreadOf(f)?`<em>${unreadOf(f)}</em>`:""}</button></div>`).join("")
         : `<div class="nf-empty" style="padding:14px 6px">Пока никого.<br>Скинь другу свой код <b>${E(fmtCode(myUser.code))}</b> — пусть добавит тебя.</div>`)
-      + `<div class="nf-sec" style="margin-top:22px">Вход в сеть</div>
+      + `<div class="nf-sec" style="margin-top:22px">Уведомления</div>
+         <label class="nset"><input type="checkbox" id="nsPop" ${getS(K_POP,"1")==="1"?"checked":""}> Всплывающие уведомления справа внизу</label>
+         <div style="font-size:12px;color:var(--muted);margin:0 2px 0 26px;line-height:1.45">Друг в сети или запустил игру, прошёл игру, сообщения, заявки, советы и вызовы</div>
+         <div class="nf-sec" style="margin-top:18px">Вход в сеть</div>
          <label class="nset"><input type="checkbox" id="nsAuto" ${getS(K_AUTO,"0")==="1"?"checked":""}> Заходить в сеть сам при запуске Игротеки</label>
          <label class="nset"><input type="checkbox" id="nsRem" ${getS(K_REM,"1")==="1"?"checked":""}> Запомнить вход на этом компьютере (без пароля)</label>
          <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="nfOff" style="flex:1">🌙 Перейти в офлайн</button><button class="btn danger" id="nfOut" style="flex:1">Выйти из аккаунта</button></div>`;
@@ -581,6 +626,27 @@ const NET = (() => {
   let NET_fview = null, shelfCache = {};
   function showFriend(uid){ NET_fview = uid; view.friend = uid; view.form = null; render(); $("main").scrollTop = 0; renderFr(); loadShelf(uid); }
   function leaveFriend(){ if(!NET_fview) return; NET_fview = null; view.friend = null; view.form = null; if($("#frBack").classList.contains("show")) renderFr(); }
+  const K_FVM = "igroteka.fvmode", K_FVS = "igroteka.fvsort";
+  function friendSorted(gs){
+    const srt = getS(K_FVS,"st"), order = {playing:0, done:1, notdone:2, wish:3, dropped:4};
+    const az = (a,b) => String(a.t).localeCompare(String(b.t),"ru");
+    if(srt==="az") return [...gs].sort(az);
+    if(srt==="r") return [...gs].sort((a,b)=>(b.r||0)-(a.r||0) || az(a,b));
+    if(srt==="h") return [...gs].sort((a,b)=>(b.h||0)-(a.h||0) || az(a,b));
+    return [...gs].sort((a,b)=>(order[a.s]??9)-(order[b.s]??9) || (b.h||0)-(a.h||0) || az(a,b));
+  }
+  function fSpine(g, i){
+    const h = hue(g.t||"?"), bg = g.c ? `background-image:url('${E(g.c).replace(/'/g,"%27")}')` : `background:linear-gradient(180deg,hsl(${h} 50% 34%),hsl(${(h+40)%360} 55% 14%))`;
+    const s = STATUS[g.s] || STATUS.done;
+    return `<div class="spine fsp2" tabindex="0" data-fg="${i}" title="${E(g.t)} · ${S[g.s]||""}${g.h?" · "+g.h+" ч":""}">${g.s==="done"?`<div class="stk" title="Пройдено">✓</div>`:""}<div class="tp"></div><div class="cv" style="${bg}"></div><div class="f"><div class="sb" style="${bg}"></div><div class="st2"></div>
+      <div class="top">${s.icon}</div><div class="tt">${E(g.t)}</div><div class="bt">${g.r?"★"+g.r:""}</div></div></div>`;
+  }
+  function fCard(g, i){
+    return `<div class="fcard" data-fg="${i}" title="${E(g.t)}${g.g?" · "+E(g.g):""}">
+      ${g.c ? `<div class="cv" style="background-image:url('${E(g.c)}')"></div>` : `<div class="cv ph" style="background:hsl(${hue(g.t||"?")},35%,24%)">${E(g.t)}</div>`}
+      <span class="st" style="color:${SC[g.s]||"#fff"}">${S[g.s]||""}</span>
+      <div class="tt">${E(g.t)}</div><div class="mt">${g.r?"★ "+g.r+" · ":""}${g.h?g.h+" ч":""}</div></div>`;
+  }
   function friendViewHTML(){
     const f = friends.get(NET_fview); if(!f){ NET_fview = null; return null; }
     const sh = shelfCache[f.uid];
@@ -589,18 +655,106 @@ const NET = (() => {
     else if(sh && sh.err) body = `<div class="nf-empty">Не удалось загрузить полку: ${E(sh.err)}</div>`;
     else if(sh){
       const gs = sh.games || [], done = gs.filter(g=>g.s==="done").length, hrs = Math.round(gs.reduce((a,g)=>a+(g.h||0),0));
-      const order = {playing:0, done:1, notdone:2, wish:3, dropped:4};
-      const sorted = [...gs].sort((a,b)=>(order[a.s]??9)-(order[b.s]??9) || (b.h||0)-(a.h||0));
-      body = `<div style="color:var(--muted);margin:2px 0 4px">${gs.length} игр · пройдено ${done} · ${hrs} ч наиграно</div>
-        <div class="fgrid">${sorted.map(g=>`<div class="fcard" title="${E(g.t)}${g.g?" · "+E(g.g):""}">
-          ${g.c ? `<div class="cv" style="background-image:url('${E(g.c)}')"></div>` : `<div class="cv ph" style="background:hsl(${hue(g.t)},35%,24%)">${E(g.t)}</div>`}
-          <span class="st" style="color:${SC[g.s]||"#fff"}">${S[g.s]||""}</span>
-          <div class="tt">${E(g.t)}</div><div class="mt">${g.r?"★ "+g.r+" · ":""}${g.h?g.h+" ч":""}</div></div>`).join("")}</div>`;
+      const sorted = friendSorted(gs); f.sorted = sorted;
+      const vm = getS(K_FVM, ui.mode==="shelf" ? "shelf" : "grid"), srt = getS(K_FVS,"st");
+      const sb = (k,l) => `<button data-fvs="${k}" class="${srt===k?"on":""}">${l}</button>`;
+      body = `<div class="fv-bar"><span style="color:var(--muted)">${gs.length} игр · пройдено ${done} · ${hrs} ч наиграно</span><span style="flex:1"></span>
+          <div class="tchips">${sb("st","По статусу")}${sb("az","А–Я")}${sb("r","По оценке")}${sb("h","По часам")}</div>
+          <div class="tchips"><button data-fvm="grid" class="${vm!=="shelf"?"on":""}">▦ Плитка</button><button data-fvm="shelf" class="${vm==="shelf"?"on":""}">📚 Полка</button></div></div>`
+        + (vm==="shelf" ? `<div class="shelf">${sorted.map(fSpine).join("")}</div>` : `<div class="fgrid">${sorted.map(fCard).join("")}</div>`);
     }
-    return `<div class="fv-head"><button class="btn" data-fvback="1">← Моя полка</button>${avatar(f)}<div><div style="font-size:20px;font-weight:700">Полка: ${E(f.nick)}</div>${lastSeenText(f)}</div>
-      <div class="spacer" style="flex:1"></div><button class="btn" data-form="rec">💡 Посоветовать игру</button><button class="btn primary" data-form="ch">🎯 Заказать игру</button>
+    return `<div class="fv-head"><button class="btn" data-fvback="1">← Моя полка</button>${avatar(f, true)}<div><div style="font-size:20px;font-weight:700">Полка: ${E(f.nick)}</div>${lastSeenText(f)}</div>
+      <div class="spacer" style="flex:1"></div><button class="btn" data-chat="${f.uid}">💬 Написать${unreadOf(f)?` (${unreadOf(f)})`:""}</button><button class="btn" data-form="rec">💡 Посоветовать игру</button><button class="btn primary" data-form="ch">🎯 Заказать игру</button>
       <span class="net-link" data-unf="${f.uid}" style="color:var(--muted);margin-left:6px" title="Удалить из друзей">удалить из друзей</span></div>${body}`;
   }
+
+  /* ---------- карточка игры друга ---------- */
+  function openFriendGame(i){
+    const f = friends.get(NET_fview); if(!f || !f.sorted) return; const g = f.sorted[+i]; if(!g) return;
+    const h = hue(g.t||"?"), s = STATUS[g.s] || STATUS.done;
+    const mine = lib.games.find(x=>x.title.toLowerCase()===String(g.t).toLowerCase());
+    const kv = [];
+    kv.push(["Статус", `<b style="color:${SC[g.s]||"#fff"}">${s.icon} ${S[g.s]||""}</b>${g.s!=="done"&&g.p?` · ${g.p}%`:""}`]);
+    if(g.r) kv.push(["Оценка", `<b>★ ${g.r}/10</b>`]);
+    if(g.g) kv.push(["Жанр", E(g.g)]);
+    if(g.h) kv.push(["Наиграно", `${g.h} ч`]);
+    if(g.st) kv.push(["Начал", fmtD(g.st)]);
+    if(g.f) kv.push(["Прошёл", fmtD(g.f)]);
+    if(g.ser) kv.push(["Серия", "📚 "+E(g.ser)]);
+    if(mine) kv.push(["У тебя", `${(STATUS[mine.status]||STATUS.done).icon} ${S[mine.status]||""}${mine.rating?` · ★ ${mine.rating}`:""}`]);
+    const ach = g.a && g.a[1] ? `<div style="margin-top:12px;font-size:13px">🏆 Достижения: <b>${g.a[0]} / ${g.a[1]}</b> (${Math.round(g.a[0]*100/g.a[1])}%)<div class="achb"><i style="width:${Math.round(g.a[0]*100/g.a[1])}%"></i></div></div>` : "";
+    $("#fgModal").innerHTML = `<button class="nfp-x fgx" data-fgx="1" title="Закрыть (Esc)">✕</button><div class="fgm">
+      ${g.c ? `<div class="cv" style="background-image:url('${E(g.c)}')"></div>` : `<div class="cv" style="background:linear-gradient(160deg,hsl(${h} 45% 30%),hsl(${(h+40)%360} 50% 12%));display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:700">${E(g.t)}</div>`}
+      <div style="min-width:0"><div style="color:var(--muted);font-size:12.5px">Полка ${E(f.nick)}</div><h3>${E(g.t)}</h3>
+        <div class="kv">${kv.map(([k,v])=>`<span>${k}</span><div>${v}</div>`).join("")}</div>${ach}
+        ${g.m ? `<div class="cm">💬 ${E(g.m)}</div>` : `<div style="color:var(--muted);font-size:13px;margin-top:12px">Комментария нет</div>`}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+          ${mine ? "" : `<button class="btn primary" data-fgwish="${i}">+ В «Хочу пройти»</button>`}
+          <button class="btn" data-fgchat="1">💬 Спросить ${E(f.nick)} об игре</button></div></div></div>`;
+    $("#fgBack").classList.add("show");
+  }
+  async function wishFromFriend(i){
+    const f = friends.get(NET_fview); const g = f && f.sorted && f.sorted[+i]; if(!g) return;
+    if(lib.games.some(x=>x.title.toLowerCase()===String(g.t).toLowerCase())){ toast("Эта игра уже есть в твоём списке"); return; }
+    const genres = allGenres(), x = {id:"g"+Date.now().toString(36), order:Math.max(0,...lib.games.map(y=>y.order||0))+1, added:today(), updated:new Date().toISOString(),
+      title:g.t, genre:(g.g && genres.includes(g.g)) ? g.g : (genres[0]||"Другое"), status:"wish", rating:0, progress:0,
+      comment:`👀 С полки ${f.nick}${g.r?` (его оценка ★ ${g.r})`:""}`};
+    if(g.c) x.coverUrl = g.c; if(g.ser) x.series = g.ser;
+    lib.games.push(x); await persist(); render(); $("#fgBack").classList.remove("show"); toast(`«${g.t}» добавлена в «Хочу пройти»`);
+  }
+
+  /* ---------- большая аватарка ---------- */
+  function bigAvatar(uid){
+    const f = uid===me?.uid ? myUser : friends.get(uid); if(!f) return;
+    if(!f.av){ toast(`У ${f.nick} нет аватарки`); return; }
+    $("#avBigImg").src = f.av; $("#avBigName").textContent = f.nick; $("#avBigBack").classList.add("show");
+  }
+
+  /* ---------- чат ---------- */
+  const K_READ = "igroteka.chatread";
+  let readMap = (() => { try{ return JSON.parse(getS(K_READ,"{}"))||{}; }catch(e){ return {}; } })();
+  const msOf = m => (m.at && m.at.toMillis) ? m.at.toMillis() : Date.now();
+  const unreadOf = f => (f.msgs||[]).filter(m => m.from !== me?.uid && msOf(m) > (readMap[f.pid]||0)).length;
+  const chatUnreadAll = () => [...friends.values()].reduce((a,f)=>a+unreadOf(f), 0);
+  const chatOpenFor = uid => view.chat===uid && view.tab==="friends" && $("#frBack").classList.contains("show") && document.hasFocus();
+  function markRead(f){
+    const last = Math.max(0, ...(f.msgs||[]).map(msOf));
+    if(last > (readMap[f.pid]||0)){ readMap[f.pid] = last; setS(K_READ, JSON.stringify(readMap)); foot(); }
+  }
+  function openChat(uid){ view.tab = "friends"; view.chat = uid; view.form = null; view.avmenu = false; $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr();
+    setTimeout(()=>{ const t = $("#chatIn"); t && t.focus(); }, 60); }
+  function chatHTML(f){
+    return `<div class="chatw"><div class="chat-head"><button class="btn" data-chatback="1">←</button>${avatar(f, true)}<div style="min-width:0;flex:1"><b>${E(f.nick)}</b><div id="chatSt">${lastSeenText(f)}</div></div>
+      <button class="btn" data-fr="${f.uid}" title="Открыть полку">📚 Полка</button></div>
+      <div class="chatlog" id="chatLog"></div>
+      <div class="chatin"><textarea id="chatIn" maxlength="1000" placeholder="Сообщение… (Enter — отправить, Shift+Enter — новая строка)"></textarea><button class="btn primary" id="chatSend" title="Отправить">➤</button></div></div>`;
+  }
+  function updateChat(force){
+    const f = friends.get(view.chat), L = $("#chatLog"); if(!f || !L) return;
+    const st = $("#chatSt"); if(st) st.innerHTML = lastSeenText(f);
+    const key = (f.msgs||[]).map(m=>m.id+":"+(m.at?1:0)).join(",");
+    if(!force && L.dataset.k === key) return;
+    const atBottom = force || L.scrollHeight - L.scrollTop - L.clientHeight < 60;
+    let day = "", html = "";
+    for(const m of (f.msgs||[])){
+      const dt = new Date(msOf(m)), dk = dt.toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
+      if(dk !== day){ day = dk; html += `<div class="msg day">${dk}</div>`; }
+      html += `<div class="msg${m.from===me.uid?" me":""}">${E(m.text)}<small>${dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</small></div>`;
+    }
+    L.innerHTML = html || `<div class="nf-empty" style="padding:20px 6px">Сообщений пока нет.<br>Напиши ${E(f.nick)} первым 🙂</div>`;
+    L.dataset.k = key;
+    if(atBottom) L.scrollTop = L.scrollHeight;
+    if(chatOpenFor(f.uid)) markRead(f);
+  }
+  async function sendMsg(){
+    const f = friends.get(view.chat), t = $("#chatIn"); if(!f || !t) return;
+    const text = t.value.trim(); if(!text) return;
+    if(text.length > 1000){ toast("Слишком длинное сообщение (до 1000 символов)", true); return; }
+    t.value = "";
+    try{ await F.addDoc(F.collection(db, "chats", f.pid, "msgs"), {from: me.uid, text, at: F.serverTimestamp()}); SND && SND.press && SND.press(); }
+    catch(e){ t.value = text; toast(e && e.code==="permission-denied" ? "Сообщение не ушло: в Firebase нужно добавить правило для чата" : errText(e), true); }
+  }
+
   async function loadShelf(uid){
     try{ const s = await F.getDoc(d("shelves", uid)); shelfCache[uid] = s.exists() ? s.data() : false; }
     catch(e){ shelfCache[uid] = {err: errText(e)}; }
@@ -621,12 +775,12 @@ const NET = (() => {
       <div class="net-lbl">Сообщение (необязательно)</div><input class="net-in" id="nfNote" maxlength="200">
       <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-form="">Отмена</button><button class="btn primary" data-send="ch">Отправить вызов</button></div></div>`;
   }
-  const ST = {new:"новый", accepted:"в процессе", declined:"отказался", done:"ждёт подтверждения", confirmed:"выполнен ✓", thanks:"посмотрел"};
+  const ST = {new:"новый", accepted:"в процессе", declined:"отказался", done:"ждёт подтверждения", confirmed:"выполнен ✓", thanks:"посмотрел", wish:"в «Хочу пройти»", failed:"срок вышел"};
   function itemHTML(x, incoming){
     const who = incoming ? `от <b>${E(x.fromNick)}</b>` : `для <b>${E(x.toNick)}</b>`;
     const head = `<div class="hd">${x.type==="ch"?"🎯 Вызов":"💡 Совет"} ${who}<span class="pill">${ST[x.status]||x.status}</span></div><div class="gm">${E(x.game)}</div>`;
-    const rows = (x.cond?`<div class="row">Условия: ${E(x.cond)}</div>`:"") + (x.reward?`<div class="row">Награда: <b>${E(x.reward)}</b></div>`:"")
-      + (x.until?`<div class="row">Срок: до ${E(x.until.split("-").reverse().join("."))}</div>`:"") + (x.note?`<div class="row" style="color:#cfd3db">«${E(x.note)}»</div>`:"");
+    const rows = (x.cond?`<div class="ibr">Условия: ${E(x.cond)}</div>`:"") + (x.reward?`<div class="ibr">Награда: <b>${E(x.reward)}</b></div>`:"")
+      + (x.until?`<div class="ibr">Срок: до ${E(x.until.split("-").reverse().join("."))}</div>`:"") + (x.note?`<div class="ibr" style="color:#cfd3db">«${E(x.note)}»</div>`:"");
     let bt = "";
     const has = lib.games.some(g=>g.title.toLowerCase()===String(x.game).toLowerCase());
     const wish = has ? "" : `<button class="btn" data-wish="${x.id}">+ В «Хочу пройти»</button>`;
@@ -635,9 +789,11 @@ const NET = (() => {
       else if(x.status==="accepted") bt = `<button class="btn primary" data-st="${x.id}:done">🏁 Я выполнил!</button>${wish}<button class="btn" data-st="${x.id}:declined">Сдаюсь</button>`;
       else if(x.status==="done") bt = `<span style="color:var(--muted);font-size:13px">Ждём, когда ${E(x.fromNick)} подтвердит</span>`;
     } else if(incoming){
-      if(x.status==="new") bt = `${wish}<button class="btn" data-st="${x.id}:thanks">👍 Спасибо</button>`;
+      if(x.status==="new") bt = `${has ? "" : `<button class="btn primary" data-wishrec="${x.id}">+ В «Хочу пройти»</button>`}<button class="btn" data-st="${x.id}:thanks">👍 Спасибо</button>`;
     } else if(x.type==="ch" && x.status==="done") bt = `<button class="btn primary" data-st="${x.id}:confirmed">✓ Засчитать</button><button class="btn" data-st="${x.id}:accepted">Не засчитываю</button>`;
-    if(["declined","thanks","confirmed"].includes(x.status) || (!incoming && x.status==="new")) bt += `<span class="net-link" data-del="${x.id}" style="margin-left:auto;color:var(--muted)">удалить</span>`;
+    else if(x.type==="ch" && (x.status==="failed" || (x.status==="accepted" && x.until))) bt = `<button class="btn${x.status==="failed"?" primary":""}" data-ext="${x.id}">⏳ Продлить срок</button>`;
+    if(incoming && x.type==="ch" && x.status==="failed") bt = `<span style="color:var(--muted);font-size:13px">${E(x.fromNick)} может продлить срок</span>`;
+    if(["declined","thanks","confirmed","wish","failed"].includes(x.status) || (!incoming && x.status==="new")) bt += `<span class="net-link" data-del="${x.id}" style="margin-left:auto;color:var(--muted)">удалить</span>`;
     return `<div class="ib">${head}${rows}${bt?`<div class="bt">${bt}</div>`:""}</div>`;
   }
   function inboxHTML(){
@@ -649,7 +805,13 @@ const NET = (() => {
 
   /* ---------- кнопки ---------- */
   async function onClick(e){
-    const t = e.target.closest("[data-acc],[data-dec],[data-fr],[data-form],[data-send],[data-st],[data-wish],[data-del],[data-unf],[data-fvback],[data-avc],#nfRename,#nfMeAvBtn,#avUp,#avDel,#avNo,#nfAddBtn,#nfOut,#nfOff,#nfCode"); if(!t) return;
+    const t = e.target.closest("[data-chat],[data-chatback],[data-bigav],[data-ext],[data-wishrec],#chatSend,[data-acc],[data-dec],[data-fr],[data-form],[data-send],[data-st],[data-wish],[data-del],[data-unf],[data-fvback],[data-avc],#nfRename,#nfMeAvBtn,#avUp,#avDel,#avNo,#nfAddBtn,#nfOut,#nfOff,#nfCode"); if(!t) return;
+    if(t.dataset.chat) return openChat(t.dataset.chat);
+    if(t.dataset.chatback){ view.chat = null; return renderFr(); }
+    if(t.id==="chatSend") return sendMsg();
+    if(t.dataset.bigav) return bigAvatar(t.dataset.bigav);
+    if(t.dataset.ext) return extendCh(findX(t.dataset.ext));
+    if(t.dataset.wishrec){ const x = findX(t.dataset.wishrec); if(x){ await addToWish(x); await setSt(x, "wish"); } return; }
     if(t.id==="nfRename") return renameNick();
     if(t.id==="nfMeAvBtn"){ view.avmenu = !view.avmenu; return renderFr(); }
     if(t.id==="avUp") return $("#avFile").click();
@@ -662,9 +824,9 @@ const NET = (() => {
     if(t.id==="nfOut"){ if(!(await confirmBox("Выйти из аккаунта?", "В следующий раз нужно будет ввести почту и пароль. Игротека продолжит работать офлайн."))) return; return logout(); }
     if(t.dataset.acc) return accept(reqIn.find(r=>r.id===t.dataset.acc));
     if(t.dataset.dec) return decline([...reqIn,...reqOut].find(r=>r.id===t.dataset.dec));
-    if(t.dataset.fr){ view.tab = "friends"; return showFriend(t.dataset.fr); }
+    if(t.dataset.fr){ view.tab = "friends"; view.chat = null; return showFriend(t.dataset.fr); }
     if(t.dataset.fvback){ leaveFriend(); return render(); }
-    if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form) $("#frBack").classList.add("show"); renderFr();
+    if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); } renderFr();
       if(view.form) setTimeout(()=>{ $("#nfBody").scrollTop = 0; $("#nfGame") && $("#nfGame").focus(); },30); return; }
     if(t.dataset.send) return send(t.dataset.send);
     if(t.dataset.st){ const [id, st] = t.dataset.st.split(":"); const x = findX(id); if(x){ await setSt(x, st); if(st==="accepted" && x.to===me.uid) addToWish(x); if(st==="confirmed") toast(`🏆 Вызов «${x.game}» засчитан. Награда: ${x.reward||"—"}`); } return; }
@@ -680,14 +842,31 @@ const NET = (() => {
     document.querySelectorAll(".nf-tab").forEach(b=>b.onclick=()=>{ view.tab=b.dataset.ft; renderFr(); });
     $("#frBack").addEventListener("click", onClick);
     $("#frBack").addEventListener("change", async e => {
+      if(e.target.id==="nsPop"){ setS(K_POP, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Всплывающие уведомления включены" : "Всплывающие уведомления выключены"); }
       if(e.target.id==="nsAuto"){ setS(K_AUTO, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Игротека будет сама заходить в сеть при запуске" : "При запуске Игротека будет в офлайне — в сеть заходишь сам"); }
       if(e.target.id==="nsRem"){ const r = e.target.checked; setS(K_REM, r ? "1" : "0"); setS(K_NICK, r && myUser ? myUser.nick : null);
         if(!r){ setS(K_AUTO, "0"); const a = $("#nsAuto"); if(a) a.checked = false; }
         try{ await F.setPersistence(auth, r ? F.browserLocalPersistence : F.browserSessionPersistence); }catch(er){}
         toast(r ? "Вход запомнен — в сеть без пароля" : "Вход не запоминается: после закрытия Игротеки понадобится пароль"); }
     });
-    $("#content").addEventListener("click", e => { if(NET_fview && e.target.closest("[data-fvback],[data-form],[data-unf]")) onClick(e); });
-    $("#frBack").addEventListener("keydown", e => { if(e.target.id==="nfAdd" && e.key==="Enter") addFriend(); });
+    $("#content").addEventListener("click", e => { if(!NET_fview) return;
+      if(e.target.closest("[data-fvback],[data-form],[data-unf],[data-chat],[data-bigav]")) return onClick(e);
+      const m = e.target.closest("[data-fvm]"); if(m){ setS(K_FVM, m.dataset.fvm); return render(); }
+      const so = e.target.closest("[data-fvs]"); if(so){ setS(K_FVS, so.dataset.fvs); return render(); }
+      const g = e.target.closest("[data-fg]"); if(g) return openFriendGame(g.dataset.fg); });
+    $("#content").addEventListener("keydown", e => { if(NET_fview && e.key==="Enter"){ const g = e.target.closest("[data-fg]"); if(g) openFriendGame(g.dataset.fg); } });
+    $("#fgBack").addEventListener("click", e => {
+      if(e.target.id==="fgBack" || e.target.closest("[data-fgx]")) return $("#fgBack").classList.remove("show");
+      const w = e.target.closest("[data-fgwish]"); if(w) return wishFromFriend(w.dataset.fgwish);
+      if(e.target.closest("[data-fgchat]")){ $("#fgBack").classList.remove("show"); const f = friends.get(NET_fview); if(f) openChat(f.uid); } });
+    $("#avBigBack").onclick = () => $("#avBigBack").classList.remove("show");
+    // Esc закрывает сначала карточку игры / аватарку, а панель друзей оставляет открытой
+    window.addEventListener("keydown", e => { if(e.key!=="Escape") return;
+      const o = ["#fgBack","#avBigBack"].map(x=>$(x)).find(x=>x.classList.contains("show"));
+      if(o){ o.classList.remove("show"); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    window.addEventListener("focus", () => { if(view.chat && $("#chatLog")) updateChat(true); });
+    $("#frBack").addEventListener("keydown", e => { if(e.target.id==="nfAdd" && e.key==="Enter") addFriend();
+      if(e.target.id==="chatIn" && e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendMsg(); } });
     $("#avFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if(!f) return;
       try{ setAvatar(await fileToAvatar(f)); }catch(er){ toast(er.message, true); } };
     document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#frBack").classList.contains("show") && !document.querySelector(".back.show")) closePanel(); });
@@ -701,7 +880,8 @@ const NET = (() => {
     wire(); foot();
     // полка друзьям обновляется сама после изменений в списке
     const _render = render; render = function(){ const r = _render.apply(this, arguments);
-      if(NET_fview){ const h = friendViewHTML(); if(h){ $("#toolbar").style.display = "none"; $("#content").innerHTML = h; } } return r; };
+      const h = NET_fview ? friendViewHTML() : null; document.body.classList.toggle("fview", !!h);
+      if(h){ $("#toolbar").style.display = "none"; $("#content").innerHTML = h; } return r; };
     const _persist = persist; persist = async function(){ const r = await _persist.apply(this, arguments); trackDone(); if(me && myUser){ schedShelf(); checkChallenges(); } return r; };
     trackDone();
     // переход с v14: раньше вход всегда был автоматическим — запоминаем ник, но в сеть сами не заходим
