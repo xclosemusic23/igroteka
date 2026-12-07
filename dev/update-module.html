@@ -1,0 +1,71 @@
+<!-- ===================== АВТООБНОВЛЕНИЕ (v15) ===================== -->
+<style>
+.updbar{position:fixed;left:10px;bottom:64px;width:210px;background:#2a2216;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;z-index:8;
+  box-shadow:0 10px 30px #000a;font-size:13px;display:none}
+.updbar.show{display:block;animation:updIn .3s ease}
+@keyframes updIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.updbar b{color:#fff}
+.updbar .bt{display:flex;gap:6px;margin-top:8px;align-items:center}
+.updbar .btn{padding:5px 10px;font-size:12.5px}
+.updbar .lnk{color:var(--muted);cursor:pointer;font-size:12px}
+.updbar .lnk:hover{color:var(--text)}
+.updnotes{white-space:pre-wrap;font-size:13px;line-height:1.5;color:#cfd3db;padding:16px 20px;max-height:60vh;overflow:auto}
+</style>
+<div class="updbar" id="updBar"></div>
+<div class="back" id="updBack">
+  <div class="modal small-modal" style="width:min(560px,100%)">
+    <h3 id="updTitle">Что нового</h3>
+    <div class="updnotes" id="updNotes"></div>
+    <div class="mfoot"><div class="spacer"></div><button class="btn" id="updNo">Позже</button><button class="btn primary" id="updYes">Обновить</button></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* Игротека сама проверяет, не вышла ли новая версия на GitHub. Без интернета — просто молчит. */
+const IGROTEKA_VERSION = "15.0";
+(() => {
+  const URL_LATEST = "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/latest.json";
+  const SKIP = "igroteka.skipver";
+  const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+    for(let i=0; i<Math.max(x.length,y.length); i++){ const d = (x[i]||0) - (y[i]||0); if(d) return d > 0; } return false; };
+  let info = null;
+  async function check(manual){
+    try{
+      const r = await fetch(URL_LATEST + "?t=" + Date.now(), {cache:"no-store"}); if(!r.ok) throw 0;
+      info = await r.json();
+      if(!info.version || !newer(info.version, IGROTEKA_VERSION)){ if(manual) toast("У тебя последняя версия — v" + IGROTEKA_VERSION); return; }
+      let skip = ""; try{ skip = localStorage.getItem(SKIP)||""; }catch(e){}
+      if(!manual && skip===info.version) return;
+      show();
+    }catch(e){ if(manual) toast("Не удалось проверить обновления — нет интернета?", true); }
+  }
+  function show(){
+    const b = $("#updBar");
+    b.innerHTML = `⬆ Вышла <b>Игротека v${esc(info.version)}</b><div class="bt"><button class="btn primary" id="updGo">Обновить</button><span class="lnk" id="updWhat">что нового</span><span class="lnk" id="updLater" style="margin-left:auto">позже</span></div>`;
+    b.classList.add("show");
+    $("#updGo").onclick = install; $("#updWhat").onclick = notes;
+    $("#updLater").onclick = () => { try{ localStorage.setItem(SKIP, info.version); }catch(e){} b.classList.remove("show"); };
+  }
+  function notes(){
+    $("#updTitle").textContent = `Что нового в v${info.version}`;
+    $("#updNotes").textContent = info.notes || "Исправления и улучшения.";
+    $("#updBack").classList.add("show");
+  }
+  async function install(){
+    $("#updBack").classList.remove("show");
+    const b = $("#updBar"); b.innerHTML = `⏳ Скачиваю v${esc(info.version)}…<div style="color:var(--muted);font-size:12px;margin-top:4px">Игротека сама закроется и откроется заново. Твои игры и настройки не трогаются.</div>`;
+    try{
+      await api("/api/update", {method:"POST", body: JSON.stringify({url: info.zip})});
+      b.innerHTML = `✓ Ставлю обновление…<div style="color:var(--muted);font-size:12px;margin-top:4px">Через несколько секунд Игротека перезапустится.</div>`;
+    }catch(e){
+      b.innerHTML = `Не получилось обновиться: ${esc(e.message)}<div class="bt"><button class="btn" id="updRetry">Ещё раз</button></div>`;
+      $("#updRetry").onclick = install;
+    }
+  }
+  $("#updYes").onclick = install;
+  $("#updNo").onclick = () => $("#updBack").classList.remove("show");
+  window.checkUpdates = () => check(true);
+  if(SERVER) setTimeout(() => check(false), 8000);
+  setInterval(() => { if(SERVER) check(false); }, 6*60*60*1000);
+})();
+</script>

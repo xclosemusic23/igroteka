@@ -1,0 +1,717 @@
+<!-- ===================== ОНЛАЙН (v14): вход, друзья, советы, вызовы ===================== -->
+<style>
+.netfoot{position:sticky;bottom:-12px;margin:14px -8px -12px;padding:10px 12px 12px;background:var(--panel);border-top:1px solid var(--line);z-index:2}
+.netfoot .nb{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:13px}
+.netfoot .nb:hover{background:var(--panel2);color:var(--text)}
+.netfoot .dot{width:8px;height:8px;border-radius:50%;background:#555c69;flex:none}
+.netfoot .dot.on{background:var(--done);box-shadow:0 0 6px var(--done)}
+.netfoot .badge,.nf-tab .badge{background:var(--accent);color:#1a1206;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:auto}
+.netfoot .nick{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.net-in{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:4px 0 10px;outline:none}
+.net-in:focus{border-color:var(--accent)}
+.net-lbl{font-size:12px;color:var(--muted)}
+.nset{display:flex;gap:8px;align-items:center;font-size:13px;color:#cfd3db;margin:6px 2px;cursor:pointer}
+.nset input{accent-color:var(--accent)}
+.net-err{color:#ff8a8a;font-size:13px;min-height:18px}
+.net-link{color:var(--accent);cursor:pointer;font-size:12.5px}
+.net-tabs{display:flex;gap:6px;padding:12px 20px 0}
+.net-tabs button,.nf-tab{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:5px 12px;color:var(--muted);cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px}
+.net-tabs button.on,.nf-tab.on{border-color:var(--accent);color:var(--text);background:#2a2216}
+.nfp{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-20px 0 50px #0008;
+  transform:translateX(105%);transition:transform .22s ease;z-index:9;display:flex;flex-direction:column}
+.nfp.show{transform:none}
+.nfp-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.nfp-head .who{min-width:0;flex:1}
+.nfp-head .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nfp-x{background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;width:40px;height:40px;border-radius:8px;flex:none}
+.nfp-x:hover{background:var(--panel2);color:var(--text)}
+.nf-code{background:var(--panel2);border:1px dashed var(--line);border-radius:7px;padding:1px 8px;font:600 12px Consolas,monospace;letter-spacing:1px;cursor:pointer;color:#cfd3db}
+.nfp-tabs{display:flex;gap:6px;padding:10px 14px 0}
+.nfp-body{flex:1;overflow:auto;padding:10px 14px 16px}
+.nf-sec{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 4px 6px;font-weight:600}
+.av{width:34px;height:34px;border-radius:50%;background:#2a2f3a center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-weight:700;position:relative;flex:none;color:#fff}
+.av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--panel);background:#555c69}
+.av i.on{background:var(--done)}
+.av.me{cursor:pointer}
+.av.me:hover::after{content:"✎";position:absolute;inset:0;border-radius:50%;background:#000a;display:flex;align-items:center;justify-content:center;font-size:14px}
+.fr{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;cursor:pointer}
+.fr:hover{background:var(--panel2)} .fr.on{background:#2a2216}
+.fr small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px}
+.fr small.pl{color:var(--playing)}
+.req{background:var(--panel2);border-radius:8px;padding:8px 10px;margin:4px 0;font-size:13px}
+.req .bt{display:flex;gap:6px;margin-top:6px}
+.req .btn{padding:4px 10px;font-size:12.5px}
+.avmenu{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+.avmenu .btn{padding:5px 10px;font-size:12.5px;margin:2px 4px 2px 0}
+.avpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;max-height:260px;overflow:auto}
+.avpick div{aspect-ratio:1;border-radius:50%;background:#232731 center 20%/cover no-repeat;cursor:pointer;border:2px solid transparent}
+.avpick div:hover{border-color:var(--accent)}
+.fv-head{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.fv-head .av{width:56px;height:56px;font-size:22px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-top:10px}
+.fcard{position:relative}
+.fcard .cv{aspect-ratio:2/3;border-radius:7px;background:#232731 center/cover no-repeat;display:flex;align-items:flex-end;padding:6px;font-size:12px;font-weight:600;overflow:hidden}
+.fcard .cv.ph{align-items:center;justify-content:center;text-align:center;padding:8px;color:#dfe3ea}
+.fcard .st{position:absolute;top:5px;left:5px;font-size:10.5px;padding:1px 6px;border-radius:9px;background:#000b}
+.fcard .tt{font-size:12px;margin-top:4px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fcard .mt{font-size:11px;color:var(--muted)}
+.ib{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.ib .hd{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.ib .gm{font-size:16px;font-weight:600;color:#fff;margin:6px 0 4px}
+.ib .ibr{font-size:13px;margin:3px 0;display:block;line-height:1.45;word-break:break-word}
+.ib .ibr b{color:var(--accent)}
+.ib .bt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ib .pill{margin-left:auto;font-size:11.5px;padding:2px 9px;border-radius:10px;background:#ffffff12}
+.nf-empty{color:var(--muted);padding:30px 10px;text-align:center;line-height:1.6}
+.netpops{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column-reverse;gap:8px;z-index:30;pointer-events:none;transition:right .22s}
+.netpops.shift{right:396px}
+.netpop{pointer-events:auto;width:300px;background:linear-gradient(180deg,#232836,#1b1f29);border:1px solid #3a4152;border-left:3px solid var(--accent);border-radius:10px;
+  padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 34px #000b;cursor:pointer;animation:popIn .25s ease;font-size:13px;line-height:1.35}
+.netpop.out{animation:popOut .3s ease forwards}
+@keyframes popIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes popOut{to{transform:translateX(30px);opacity:0}}
+.netpop .ic{width:38px;height:38px;border-radius:50%;background:#2a2f3a center/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.netpop .gc{width:28px;height:40px;border-radius:4px;background:#2a2f3a center/cover;flex:none}
+.netpop b{color:#fff}
+.plg{display:inline-block;width:14px;height:19px;border-radius:2px;background:#2a2f3a center/cover;vertical-align:-4px;margin-right:5px}
+.chatw{display:flex;flex-direction:column;height:100%}
+.chatlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 2px}
+.msg{max-width:85%;padding:7px 10px;border-radius:12px;background:var(--panel2);font-size:13.5px;line-height:1.4;word-break:break-word;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:#3a2b14;border:1px solid #5a4220}
+.msg small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.chatin{display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
+.chatin textarea{flex:1;resize:none;height:40px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;outline:none}
+.chatin textarea:focus{border-color:var(--accent)}
+.fr .cbtn{margin-left:auto;background:none;border:1px solid transparent;border-radius:8px;padding:4px 8px;color:var(--muted);cursor:pointer;font-size:15px;position:relative}
+.fr .cbtn:hover{border-color:var(--line);color:var(--text)}
+.fr .cbtn em{position:absolute;top:-4px;right:-4px;background:var(--accent);color:#1a1206;border-radius:8px;font:700 10px sans-serif;padding:1px 4px;font-style:normal}
+.avbig{max-width:min(420px,80vw);max-height:80vh;border-radius:16px;box-shadow:0 20px 60px #000c}
+.fgm{display:grid;grid-template-columns:190px 1fr;gap:18px;padding:18px 20px}
+.fgm .cv{aspect-ratio:2/3;border-radius:9px;background:#232731 center/cover}
+.fgm .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;margin-top:10px}
+.fgm .kv span{color:var(--muted)}
+.fshelf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;padding:14px 14px 0;margin-top:12px;border-radius:8px;
+  background:linear-gradient(#2b1d12,#1f150d);border-bottom:14px solid #5b3a20;box-shadow:inset 0 -6px 12px #0006}
+.fsp{width:30px;height:190px;border-radius:3px 3px 0 0;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;
+  writing-mode:vertical-rl;transform:rotate(180deg);font:700 11px "Segoe UI";color:#fff;text-shadow:0 1px 2px #000;overflow:hidden;white-space:nowrap;padding:6px 0;transition:transform .15s}
+.fsp:hover{transform:rotate(180deg) translateY(8px)}
+.fsp i{position:absolute;bottom:4px;width:8px;height:8px;border-radius:50%}
+.nf-form{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.nf-form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style>
+
+<div class="back" id="netBack">
+  <div class="modal small-modal" style="width:min(440px,100%)">
+    <h3>☁ Игротека в сети</h3>
+    <div class="net-tabs"><button data-nt="in" class="on">Вход</button><button data-nt="up">Регистрация</button></div>
+    <div class="txt" style="padding-top:12px">
+      <div id="netNickW" style="display:none"><div class="net-lbl">Ник (его увидят друзья)</div><input class="net-in" id="netNick" maxlength="20" placeholder="Например, Илья"></div>
+      <div class="net-lbl">Почта</div><input class="net-in" id="netMail" type="email" autocomplete="username">
+      <div class="net-lbl">Пароль <span id="netPassHint" style="display:none">(не меньше 6 символов)</span></div><input class="net-in" id="netPass" type="password" autocomplete="current-password">
+      <label class="nset"><input type="checkbox" id="netRem" checked> Запомнить вход на этом компьютере</label>
+      <label class="nset"><input type="checkbox" id="netAuto"> Заходить в сеть сам при запуске Игротеки</label>
+      <div class="net-err" id="netErr" style="margin-top:6px"></div>
+      <span class="net-link" id="netForgot">Забыли пароль?</span>
+      <div style="font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5">Сеть нужна только для друзей: заявки, полки друг друга, советы и вызовы. Без входа Игротека работает как обычно.</div>
+    </div>
+    <div class="mfoot"><div class="spacer"></div><button class="btn" id="netNo">Не сейчас</button><button class="btn primary" id="netGo">Войти</button></div>
+  </div>
+</div>
+
+<div class="nfp" id="frBack">
+  <div class="nfp-head">
+    <div id="nfMeAv"></div>
+    <div class="who"><b id="nfMeNick"></b><span style="color:var(--muted);font-size:12px">код друга </span><span class="nf-code" id="nfCode" title="Нажми, чтобы скопировать"></span></div>
+    <button class="nfp-x" id="nfClose" title="Закрыть (Esc)">✕</button>
+  </div>
+  <div class="nfp-tabs">
+    <button class="nf-tab on" data-ft="friends">👥 Друзья</button>
+    <button class="nf-tab" data-ft="inbox">🎯 Вызовы и советы <span class="badge" id="nfInboxN" style="display:none"></span></button>
+  </div>
+  <div class="nfp-body" id="nfBody"></div>
+</div>
+<input type="file" id="avFile" accept="image/*" hidden>
+
+<script>
+"use strict";
+/* Онлайн-часть Игротеки. Всё по желанию: пока не нажали «Войти в сеть», Firebase даже не загружается. */
+const NET = (() => {
+  const CFG = {
+    apiKey: "AIzaSyAABwNdrK7mT5nsnVrEOe3WyiChm1nPtTU",
+    authDomain: "igroteka-3d03e.firebaseapp.com",
+    projectId: "igroteka-3d03e",
+    storageBucket: "igroteka-3d03e.firebasestorage.app",
+    messagingSenderId: "954928046157",
+    appId: "1:954928046157:web:6425505f5c04718cd97c04"
+  };
+  const SDK = "https://www.gstatic.com/firebasejs/10.14.1/";
+  const FLAG = "igroteka.net";                 // старый флаг (v14), больше не включает автоматический вход
+  const K_AUTO = "igroteka.netauto", K_REM = "igroteka.netrem", K_NICK = "igroteka.netnick", K_MAIL = "igroteka.netmail";
+  const getS = (k, def) => { try{ const v = localStorage.getItem(k); return v==null ? def : v; }catch(e){ return def; } };
+  const setS = (k, v) => { try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} };
+  let wantOnline = false;      // пользователь хочет быть в сети в этом запуске
+  const ONLINE_MS = 4*60*1000;
+  let F = null, auth = null, db = null, me = null, myUser = null;
+  let friends = new Map();       // uid -> {uid,nick,code,status,unsub}
+  let reqIn = [], reqOut = [], inbox = [], outbox = [];
+  let unsubs = [], hb = null, shelfT = null, lastPlaying = undefined, seen = null;
+  let view = {tab:"friends", friend:null, form:null};
+  const S = {done:"Пройдено", playing:"Играю", notdone:"Не пройдено", dropped:"Брошено", wish:"Хочу пройти"};
+  const SC = {done:"var(--done)", playing:"var(--playing)", notdone:"var(--notdone)", dropped:"var(--dropped)", wish:"var(--wish)"};
+  const E = s => esc(s);
+
+  /* ---------- загрузка Firebase (только по требованию) ---------- */
+  async function load(){
+    if(F) return F;
+    const [app, a, fs] = await Promise.all([import(SDK+"firebase-app.js"), import(SDK+"firebase-auth.js"), import(SDK+"firebase-firestore.js")]);
+    const inst = app.initializeApp(CFG);
+    auth = a.getAuth(inst); db = fs.getFirestore(inst);
+    F = {...a, ...fs};
+    F.onAuthStateChanged(auth, onAuth);
+    return F;
+  }
+  const d = (...p) => F.doc(db, ...p);
+
+  function errText(e){
+    const c = (e && e.code) || "";
+    const m = {"auth/invalid-email":"Неверный адрес почты","auth/missing-password":"Введите пароль","auth/weak-password":"Пароль слишком короткий — нужно не меньше 6 символов",
+      "auth/email-already-in-use":"Эта почта уже зарегистрирована — попробуй «Вход»","auth/invalid-credential":"Неверная почта или пароль","auth/wrong-password":"Неверный пароль",
+      "auth/user-not-found":"Такой почты нет — попробуй «Регистрация»","auth/too-many-requests":"Слишком много попыток, подожди пару минут","auth/network-request-failed":"Нет связи с интернетом",
+      "permission-denied":"Сервер не разрешил это действие (проверь правила Firestore)","unavailable":"Нет связи с сервером"};
+    if(m[c]) return m[c];
+    if(/Failed to fetch|import|dynamically imported/i.test(String(e && e.message))) return "Нет связи с интернетом";
+    return (e && e.message) || "Что-то пошло не так";
+  }
+
+  /* ---------- всплывашки справа внизу, как в Steam ---------- */
+  const K_POP = "igroteka.netpop";
+  function pop(html, o={}){
+    if(getS(K_POP,"1")!=="1") return;
+    let box = document.getElementById("netPops");
+    if(!box){ box = document.createElement("div"); box.id = "netPops"; box.className = "netpops"; document.body.appendChild(box); }
+    box.classList.toggle("shift", $("#frBack").classList.contains("show"));
+    const el = document.createElement("div"); el.className = "netpop";
+    const ic = o.av ? `<div class="ic" style="background-image:url('${E(o.av)}')"></div>` : `<div class="ic">${o.icon||"🎮"}</div>`;
+    el.innerHTML = ic + `<div style="flex:1;min-width:0">${html}</div>` + (o.cover ? `<div class="gc" style="background-image:url('${E(o.cover)}')"></div>` : "");
+    el.onclick = () => { el.remove(); o.go && o.go(); };
+    box.appendChild(el); while(box.children.length > 4) box.firstChild.remove();
+    try{ SND && SND.land && SND.land(); }catch(e){}
+    setTimeout(() => { el.classList.add("out"); setTimeout(()=>el.remove(), 320); }, o.ms || 7000);
+  }
+  const friendAv = uid => { const f = friends.get(uid); return f && f.av || ""; };
+  const openInbox = () => { view.tab = "inbox"; openFriends(); };
+
+  /* ---------- строчка внизу слева ---------- */
+  function foot(){
+    let el = document.getElementById("netFoot");
+    if(!el){ el = document.createElement("div"); el.className = "netfoot"; el.id = "netFoot"; document.querySelector("aside").appendChild(el);
+      el.onclick = () => { if(!(me && myUser)) return goOnline(); $("#frBack").classList.contains("show") ? closePanel() : openFriends(); }; }
+    if(!me){ const rn = getS(K_REM,"1")==="1" ? getS(K_NICK,"") : "";
+      el.innerHTML = `<div class="nb" title="${rn ? "Нажми — и ты снова в сети, без пароля" : "Друзья, их полки, советы и вызовы. Необязательно."}"><span class="dot"></span>${rn ? `<span class="nick" style="color:var(--muted)">${E(rn)}</span><span style="font-size:12px">· офлайн — войти</span>` : "☁ Войти в сеть"}</div>`; return; }
+    if(!myUser){ el.innerHTML = `<div class="nb"><span class="dot"></span>Подключаюсь…</div>`; return; }
+    const n = badgeN(), onl = [...friends.values()].filter(isOnline).length;
+    el.innerHTML = `<div class="nb">${myUser.av?`<span class="av" style="width:22px;height:22px;background-image:url('${E(myUser.av)}');background-position:center 20%"></span>`:""}<span class="dot on"></span><span class="nick">${E(myUser.nick)}</span><span style="font-size:12px">· друзья${onl?` ${onl} в сети`:""}</span>${n?`<span class="badge">${n}</span>`:""}</div>`;
+  }
+  const badgeN = () => reqIn.filter(r=>r.status==="pending").length + inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch" && x.status==="done").length;
+  const isOnline = f => f.status && f.status.lastSeen && (Date.now() - f.status.lastSeen.toMillis()) < ONLINE_MS && !f.status.off;
+
+  /* ---------- вход / регистрация ---------- */
+  let mode = "in";
+  function setMode(m){ mode = m;
+    document.querySelectorAll("#netBack [data-nt]").forEach(b=>b.classList.toggle("on", b.dataset.nt===m));
+    $("#netNickW").style.display = m==="up" ? "" : "none"; $("#netPassHint").style.display = m==="up" ? "" : "none";
+    $("#netGo").textContent = m==="up" ? "Создать аккаунт" : "Войти"; $("#netErr").textContent = ""; $("#netForgot").style.display = m==="up"?"none":""; }
+  function openLogin(){ setMode("in"); $("#netMail").value = getS(K_MAIL,""); $("#netRem").checked = getS(K_REM,"1")==="1"; $("#netAuto").checked = getS(K_AUTO,"0")==="1";
+    $("#netBack").classList.add("show"); setTimeout(()=>($("#netMail").value ? $("#netPass") : $("#netMail")).focus(), 30); }
+  // нажали «Войти в сеть»: если вход запомнен — сразу в сеть без пароля, иначе окно входа
+  async function goOnline(){
+    wantOnline = true;
+    if(getS(K_REM,"1")==="1" && getS(K_NICK,"")){
+      foot.connecting = true; const el = $("#netFoot"); if(el) el.innerHTML = `<div class="nb"><span class="dot"></span>Подключаюсь…</div>`;
+      try{ await load(); await auth.authStateReady(); }catch(e){ foot.connecting = false; foot(); toast("Сеть: "+errText(e), true); return; }
+      foot.connecting = false;
+      if(auth.currentUser){ if(!me) await start(auth.currentUser); return; }
+    }
+    openLogin();
+  }
+  // уйти в офлайн, но помнить вход (в следующий раз — без пароля)
+  function goOffline(){
+    wantOnline = false; pushStatus(true); stopAll(); me = null; myUser = null;
+    closePanel(); leaveFriend(); render(); foot(); toast("Ты в офлайне. Вернуться в сеть — внизу слева.");
+  }
+  async function logout(){
+    pushStatus(true); wantOnline = false; setS(K_NICK, null); stopAll(); me = null; myUser = null;
+    closePanel(); leaveFriend(); render(); foot();
+    try{ await F.signOut(auth); }catch(e){}
+    toast("Ты вышел из аккаунта. Войти снова — внизу слева.");
+  }
+  async function submit(){
+    const mail = $("#netMail").value.trim(), pass = $("#netPass").value, nick = $("#netNick").value.trim().replace(/\s+/g," ");
+    if(mode==="up" && !/^[\p{L}\p{N} _.-]{2,20}$/u.test(nick)){ $("#netErr").textContent = "Ник: 2–20 символов, буквы, цифры, пробел, _ . -"; return; }
+    $("#netGo").disabled = true; $("#netErr").textContent = "";
+    try{
+      await load();
+      const rem = $("#netRem").checked; setS(K_REM, rem ? "1" : "0"); setS(K_AUTO, $("#netAuto").checked ? "1" : "0"); setS(K_MAIL, mail);
+      await F.setPersistence(auth, rem ? F.browserLocalPersistence : F.browserSessionPersistence);
+      wantOnline = true;
+      if(mode==="up"){ pendingNick = nick; await F.createUserWithEmailAndPassword(auth, mail, pass); }
+      else await F.signInWithEmailAndPassword(auth, mail, pass);
+      $("#netBack").classList.remove("show"); $("#netPass").value = "";
+    }catch(e){ $("#netErr").textContent = errText(e); }
+    finally{ $("#netGo").disabled = false; }
+  }
+  let pendingNick = null;
+  async function forgot(){
+    const mail = $("#netMail").value.trim(); if(!mail){ $("#netErr").textContent = "Впиши почту, и я пришлю ссылку для нового пароля"; return; }
+    try{ await load(); await F.sendPasswordResetEmail(auth, mail); toast("Письмо для сброса пароля отправлено на "+mail); }catch(e){ $("#netErr").textContent = errText(e); }
+  }
+
+  /* ---------- профиль: ник и код друга ---------- */
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const newCode = () => Array.from({length:6}, () => ABC[Math.floor(Math.random()*ABC.length)]).join("");
+  const fmtCode = c => c ? c.slice(0,3)+"-"+c.slice(3) : "";
+  const nickKey = n => "n:" + n.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
+
+  async function ensureProfile(){
+    const snap = await F.getDoc(d("users", me.uid));
+    if(snap.exists()){ myUser = snap.data(); return; }
+    // первый вход: занять ник и код
+    let nick = pendingNick || (profiles.find(x=>x.id===cur)||{}).name || "Игрок";
+    for(let attempt=0; attempt<6; attempt++){
+      const code = newCode(), tryNick = attempt ? nick + " " + (attempt+1) : nick;
+      try{
+        await F.runTransaction(db, async tx => {
+          const a = await tx.get(d("handles", nickKey(tryNick))), b = await tx.get(d("handles", "c:"+code));
+          if(a.exists() || b.exists()) throw new Error("busy");
+          tx.set(d("handles", nickKey(tryNick)), {uid: me.uid});
+          tx.set(d("handles", "c:"+code), {uid: me.uid});
+          tx.set(d("users", me.uid), {nick: tryNick, code, created: F.serverTimestamp()});
+        });
+        myUser = {nick: tryNick, code};
+        if(tryNick !== nick) toast(`Ник «${nick}» уже занят — ты теперь «${tryNick}». Поменять можно в окне «Друзья».`);
+        return;
+      }catch(e){ if(e.message!=="busy") throw e; }
+    }
+    throw new Error("Не удалось подобрать свободный ник");
+  }
+  async function renameNick(){
+    const nick = (await askText("Новый ник", myUser.nick)); if(!nick || nick===myUser.nick) return;
+    if(!/^[\p{L}\p{N} _.-]{2,20}$/u.test(nick)){ toast("Ник: 2–20 символов, буквы, цифры, пробел, _ . -", true); return; }
+    try{
+      await F.runTransaction(db, async tx => {
+        const a = await tx.get(d("handles", nickKey(nick)));
+        if(a.exists() && a.data().uid !== me.uid) throw new Error("busy");
+        tx.set(d("handles", nickKey(nick)), {uid: me.uid});
+        tx.delete(d("handles", nickKey(myUser.nick)));
+        tx.update(d("users", me.uid), {nick});
+      });
+      myUser.nick = nick; pushStatus(); renderFr(); foot(); toast("Ник изменён");
+    }catch(e){ toast(e.message==="busy" ? "Этот ник уже занят" : errText(e), true); }
+  }
+  function askText(title, val){
+    return new Promise(res => {
+      $("#askTitle").textContent = title;
+      $("#askText").innerHTML = `<input class="net-in" id="askInp" maxlength="20" value="${E(val||"")}">`;
+      $("#askBack").classList.add("show"); setTimeout(()=>{ const i=$("#askInp"); i.focus(); i.select(); i.onkeydown=e=>{ if(e.key==="Enter") $("#askYes").click(); }; }, 30);
+      const done = ok => { $("#askBack").classList.remove("show"); $("#askYes").onclick = $("#askNo").onclick = null; res(ok ? $("#askInp").value.trim().replace(/\s+/g," ") : null); };
+      $("#askYes").onclick = () => done(true); $("#askNo").onclick = () => done(false);
+    });
+  }
+
+  /* ---------- после входа ---------- */
+  async function onAuth(u){
+    if(u && !wantOnline) return;          // вход запомнен, но сейчас офлайн-режим
+    if(u && me && me.uid===u.uid) return;
+    if(!u){ stopAll(); me = null; myUser = null; foot(); return; }
+    await start(u);
+  }
+  async function start(u){
+    stopAll();
+    me = u; myUser = null; foot();
+    try{ await ensureProfile(); }catch(e){ toast("Сеть: "+errText(e), true); return; }
+    seen = new Set(); foot();
+    setS(K_NICK, getS(K_REM,"1")==="1" ? myUser.nick : null);
+    pushStatus(); pushShelf();
+    hb = setInterval(() => { pushStatus(); }, 2*60*1000);
+    listen();
+  }
+  function stopAll(){ unsubs.forEach(f=>{ try{f();}catch(e){} }); unsubs = []; friends.forEach(f=>f.unsub && f.unsub()); friends = new Map();
+    reqIn = reqOut = inbox = outbox = []; clearInterval(hb); hb = null; }
+
+  function listen(){
+    const q = (col, field) => F.query(F.collection(db, col), F.where(field, "==", me.uid));
+    unsubs.push(F.onSnapshot(q("requests","to"), s => { reqIn = s.docs.map(x=>({id:x.id, ...x.data()})); notifyNew(reqIn.filter(r=>r.status==="pending"), r=>`👋 ${r.fromNick} хочет добавить тебя в друзья`); refresh(); }, onErr));
+    unsubs.push(F.onSnapshot(q("requests","from"), s => { reqOut = s.docs.map(x=>({id:x.id, ...x.data()})); refresh(); }, onErr));
+    unsubs.push(F.onSnapshot(q("inbox","to"), s => { inbox = s.docs.map(x=>({id:x.id, ...x.data()})).sort(byTime);
+      notifyNew(inbox.filter(x=>x.status==="new"), x=> x.type==="ch" ? `🎯 <b>${E(x.fromNick)}</b> заказал тебе игру: «${E(x.game)}»` : `💡 <b>${E(x.fromNick)}</b> советует: «${E(x.game)}»`);
+      stChanges(inbox, x => ({ confirmed: `🏆 <b>${E(x.fromNick)}</b> засчитал вызов «${E(x.game)}»!${x.reward?` Награда: <b>${E(x.reward)}</b>`:""}`,
+        accepted: x.ext ? `⏳ <b>${E(x.fromNick)}</b> продлил срок вызова «${E(x.game)}» до ${fmtD(x.until)}` : null,
+        failed: `⌛ Срок вызова «${E(x.game)}» вышел` })[x.status], x => x.from);
+      checkChallenges(); refresh(); }, onErr));
+    unsubs.push(F.onSnapshot(q("inbox","from"), s => { outbox = s.docs.map(x=>({id:x.id, ...x.data()})).sort(byTime);
+      stChanges(outbox, x => ({
+        accepted: x.ext ? null : `✅ <b>${E(x.toNick)}</b> принял ${x.type==="ch"?"вызов":"совет"} «${E(x.game)}»${x.until?` — срок до ${fmtD(x.until)}`:""}`,
+        declined: `❌ <b>${E(x.toNick)}</b> ${x.type==="ch"?"отказался от вызова":"не стал играть в"} «${E(x.game)}»`,
+        done: `🏁 <b>${E(x.toNick)}</b> прошёл «${E(x.game)}»${x.autoDone?"":" (говорит, что выполнил)"} — нажми, чтобы засчитать`,
+        failed: `⌛ <b>${E(x.toNick)}</b> не успел пройти «${E(x.game)}» до ${fmtD(x.until)}`,
+        thanks: `👍 <b>${E(x.toNick)}</b> посмотрел твой совет «${E(x.game)}»`,
+        wish: `💡 <b>${E(x.toNick)}</b> добавил «${E(x.game)}» в «Хочу пройти»`
+      })[x.status], x => x.to);
+      checkChallenges(); refresh(); }, onErr));
+    unsubs.push(F.onSnapshot(F.query(F.collection(db,"friendships"), F.where("members","array-contains", me.uid)), s => {
+      const now = new Set();
+      for(const x of s.docs){ const data = x.data(); const uid = data.members.find(m=>m!==me.uid); now.add(uid);
+        if(!friends.has(uid)){ const f = {uid, pid:x.id, nick:(data.nicks||{})[uid]||"…", status:null}; friends.set(uid, f); watchFriend(f); } }
+      for(const [uid,f] of friends) if(!now.has(uid)){ f.unsub && f.unsub(); friends.delete(uid); if(view.friend===uid) view.friend=null; if(NET_fview===uid){ NET_fview=null; render(); } }
+      refresh();
+    }, onErr));
+  }
+  function watchFriend(f){
+    const u1 = F.onSnapshot(d("users", f.uid), s => { if(s.exists()){ const x = s.data(); f.nick = x.nick; f.code = x.code; f.av = x.av||""; refresh(); } }, ()=>{});
+    const u2 = F.onSnapshot(d("status", f.uid), s => {
+      const was = isOnline(f), prev = f.status || {}; f.status = s.exists() ? s.data() : null; const st = f.status || {};
+      if(seen && seen.ready){
+        if(st.playing && st.playing !== prev.playing && isOnline(f)) pop(`<b>${E(f.nick)}</b> запустил<br>${E(st.playing)}`, {av: f.av, cover: st.pc, go: () => showFriend(f.uid)});
+        else if(!was && isOnline(f)) pop(`<b>${E(f.nick)}</b> в сети`, {av: f.av, icon: "🟢", go: () => showFriend(f.uid)});
+        if(st.lastDone && st.lastDone.at && (!prev.lastDone || prev.lastDone.at !== st.lastDone.at)) pop(`🏆 <b>${E(f.nick)}</b> прошёл<br>${E(st.lastDone.t)}`, {av: f.av, cover: st.lastDone.c, go: () => showFriend(f.uid), ms: 9000});
+      }
+      refresh(); }, ()=>{});
+    // чат: последние 60 сообщений
+    f.msgs = [];
+    const u3 = F.onSnapshot(F.query(F.collection(db, "chats", f.pid, "msgs"), F.orderBy("at", "desc"), F.limit(60)), s => {
+      const old = new Set(f.msgs.map(x=>x.id)); f.msgs = s.docs.map(x=>({id:x.id, ...x.data()})).reverse();
+      if(seen && seen.ready && f.msgsLoaded) for(const x of f.msgs) if(!old.has(x.id) && x.from !== me.uid && !(view.chat===f.uid && $("#frBack").classList.contains("show")))
+        pop(`💬 <b>${E(f.nick)}</b>: ${E(x.text.length>80 ? x.text.slice(0,80)+"…" : x.text)}`, {av: f.av, go: () => openChat(f.uid)});
+      f.msgsLoaded = true;
+      if(view.chat===f.uid && $("#frBack").classList.contains("show")) markRead(f);
+      refresh(); }, e => console.warn("chat", e));
+    f.unsub = () => { u1(); u2(); u3(); };
+  }
+  const byTime = (a,b) => ((b.created&&b.created.toMillis&&b.created.toMillis())||Date.now()) - ((a.created&&a.created.toMillis&&a.created.toMillis())||Date.now());
+  function notifyNew(arr, text, tag=""){
+    for(const x of arr){ const k = x.id+":"+(tag||x.status); if(seen.has(k)) continue; seen.add(k); if(seen.ready){ const t = text(x); pop(t, {av: friendAv(x.from), icon: t.slice(0,2), go: openInbox}); } }
+    clearTimeout(notifyNew.t); notifyNew.t = setTimeout(()=>{ seen.ready = true; }, 2500);
+  }
+  // уведомления, когда у вызова/совета меняется статус (тот, кто отправил, видит ответ друга)
+  const prevSt = new Map();
+  function stChanges(arr, textOf, whoOf){
+    for(const x of arr){ const p = prevSt.get(x.id), k = x.status + (x.until||"");
+      if(p !== undefined && p !== k && seen && seen.ready){ const t = textOf(x); if(t) pop(t, {av: friendAv(whoOf(x)), cover: x.cover, go: openInbox, ms: 9000}); }
+      prevSt.set(x.id, k); }
+  }
+  const fmtD = s => s ? String(s).split("-").reverse().join(".") : "";
+  // вызовы со сроком: прошёл игру — вызов выполнен сам; срок вышел — провален
+  async function checkChallenges(){
+    if(!me || !F) return;
+    const td = today();
+    for(const x of inbox){
+      if(x.type!=="ch" || x.status!=="accepted") continue;
+      const g = lib.games.find(y => y.title.toLowerCase()===String(x.game).toLowerCase());
+      if(g && g.status==="done" && (!x.until || (g.finished||td) <= x.until)) await setSt(x, "done", {autoDone: true, doneAt: g.finished||td});
+      else if(x.until && td > x.until) await setSt(x, "failed");
+    }
+    for(const x of outbox) if(x.type==="ch" && x.status==="accepted" && x.until && td > x.until) await setSt(x, "failed");
+  }
+  setInterval(checkChallenges, 60*60*1000);
+  function onErr(e){ console.warn("net", e); if(e && e.code==="permission-denied") toast("Сеть: сервер не пускает — проверь правила Firestore", true); }
+  let rT = null;
+  function refresh(){ clearTimeout(rT); rT = setTimeout(()=>{ foot();
+    const ae = document.activeElement, typing = ae && $("#frBack").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName);
+    if($("#frBack").classList.contains("show") && !typing && !view.form) renderFr();
+    else if(myUser){ const inN = inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch"&&x.status==="done").length; $("#nfInboxN").style.display = inN ? "" : "none"; $("#nfInboxN").textContent = inN; }
+    if(NET_fview){ if(!friends.has(NET_fview)) leaveFriend(); render(); } }, 60); }
+
+  /* ---------- статус «в сети» и полка ---------- */
+  function playingNow(){ try{ const g = lib.games.find(isNow); return g ? g.title : ""; }catch(e){ return ""; } }
+  function pushStatus(off){
+    if(!me || !myUser || !F) return;
+    lastPlaying = off ? "" : playingNow();
+    const pg = lastPlaying ? lib.games.find(g=>g.title===lastPlaying) : null;
+    const st = {nick: myUser.nick, lastSeen: F.serverTimestamp(), playing: lastPlaying, pc: pg ? coverOf(pg) : "", off: !!off};
+    if(lastDoneMine) st.lastDone = lastDoneMine;
+    F.setDoc(d("status", me.uid), st).catch(()=>{});
+  }
+  setInterval(() => { if(me && myUser && playingNow() !== lastPlaying) pushStatus(); }, 20000);
+  // что я прошёл: друзья увидят всплывашку «… прошёл игру»
+  let lastDoneMine = null, doneSet = null;
+  function trackDone(){
+    const now = new Set(lib.games.filter(g=>g.status==="done").map(g=>g.id));
+    if(doneSet){ for(const id of now) if(!doneSet.has(id)){ const g = lib.games.find(x=>x.id===id); lastDoneMine = {t: g.title, c: coverOf(g), at: Date.now()}; pushStatus(); } }
+    doneSet = now;
+  }
+  window.addEventListener("beforeunload", () => pushStatus(true));
+
+  function coverOf(g){ if(g.coverUrl && /^https?:/i.test(g.coverUrl)) return g.coverUrl; if(g.steam) return STEAM(g.steam)[1]; return ""; }
+  function pushShelf(){
+    if(!me || !myUser || !F) return;
+    const games = lib.games.map(g => { const o = {t:g.title, s:g.status, r:g.rating||0, g:g.genre||"", h:Math.round(H(g)*10)/10, c:coverOf(g), f:g.finished||""};
+      if(g.started) o.st = g.started; if(g.comment) o.m = String(g.comment).slice(0,400); if(g.ach && g.ach[1]) o.a = [g.ach[0], g.ach[1]];
+      if(g.series) o.ser = g.series; if(g.status!=="done" && g.progress) o.p = +g.progress||0; return o; });
+    F.setDoc(d("shelves", me.uid), {games, n:games.length, updated: F.serverTimestamp()}).catch(e=>console.warn("shelf", e));
+  }
+  function schedShelf(){ clearTimeout(shelfT); shelfT = setTimeout(pushShelf, 20000); }
+
+  /* ---------- друзья: добавить, принять, удалить ---------- */
+  const pair = (a,b) => a < b ? a+"_"+b : b+"_"+a;
+  async function addFriend(){
+    const raw = $("#nfAdd").value.trim(); if(!raw) return;
+    const code = raw.toUpperCase().replace(/[^A-Z0-9]/g,"");
+    try{
+      let h = null;
+      if(code.length===6) { const s = await F.getDoc(d("handles", "c:"+code)); if(s.exists()) h = s.data(); }
+      if(!h){ const s = await F.getDoc(d("handles", nickKey(raw))); if(s.exists()) h = s.data(); }
+      if(!h){ toast("Не нашёл такого кода или ника", true); return; }
+      if(h.uid===me.uid){ toast("Это ты сам 🙂", true); return; }
+      if(friends.has(h.uid)){ toast("Вы уже друзья"); return; }
+      const back = reqIn.find(r=>r.from===h.uid && r.status==="pending");
+      if(back){ await accept(back); $("#nfAdd").value=""; return; }
+      const u = await F.getDoc(d("users", h.uid)); const nick = u.exists() ? u.data().nick : raw;
+      await F.setDoc(d("requests", me.uid+"_"+h.uid), {from: me.uid, to: h.uid, fromNick: myUser.nick, toNick: nick, status: "pending", created: F.serverTimestamp()});
+      $("#nfAdd").value = ""; toast(`Заявка отправлена: ${nick}`);
+    }catch(e){ toast(errText(e), true); }
+  }
+  async function accept(r){
+    try{
+      await F.updateDoc(d("requests", r.id), {status: "accepted"});
+      await F.setDoc(d("friendships", pair(r.from, r.to)), {members: [r.from, r.to], req: r.id, nicks: {[r.from]: r.fromNick, [r.to]: myUser.nick}, since: F.serverTimestamp()});
+      toast(`Теперь вы друзья с ${r.fromNick}`);
+    }catch(e){ toast(errText(e), true); }
+  }
+  async function decline(r){ try{ await F.deleteDoc(d("requests", r.id)); }catch(e){ toast(errText(e), true); } }
+  async function unfriend(f){
+    if(!confirmBox) return;
+    if(!(await confirmBox(`Удалить ${f.nick} из друзей?`, "Вы перестанете видеть полки и статусы друг друга."))) return;
+    try{ if(NET_fview===f.uid){ leaveFriend(); render(); } await F.deleteDoc(d("friendships", f.pid));
+      for(const id of [me.uid+"_"+f.uid, f.uid+"_"+me.uid]) F.deleteDoc(d("requests", id)).catch(()=>{});
+    }catch(e){ toast(errText(e), true); }
+  }
+  function confirmBox(title, text){
+    return new Promise(res => { $("#askTitle").textContent = title; $("#askText").textContent = text; $("#askBack").classList.add("show");
+      const done = ok => { $("#askBack").classList.remove("show"); $("#askYes").onclick = $("#askNo").onclick = null; res(ok); };
+      $("#askYes").onclick = () => done(true); $("#askNo").onclick = () => done(false); });
+  }
+
+  /* ---------- советы и вызовы ---------- */
+  async function send(type){
+    const f = friends.get(view.friend); if(!f) return;
+    const game = $("#nfGame").value.trim(); if(!game){ toast("Напиши, какая игра", true); return; }
+    const x = {type, from: me.uid, to: f.uid, fromNick: myUser.nick, toNick: f.nick, game, note: ($("#nfNote")||{}).value?.trim()||"",
+      status: "new", created: F.serverTimestamp(), updated: F.serverTimestamp()};
+    const mine = lib.games.find(g=>g.title.toLowerCase()===game.toLowerCase()); if(mine) x.cover = coverOf(mine);
+    if(type==="ch"){ x.cond = $("#nfCond").value.trim(); x.reward = $("#nfReward").value.trim(); x.until = $("#nfUntil").value || ""; }
+    try{ await F.addDoc(F.collection(db, "inbox"), x); view.form = null; renderFr();
+      toast(type==="ch" ? `🎯 Вызов отправлен: ${f.nick}` : `💡 Совет отправлен: ${f.nick}`); }catch(e){ toast(errText(e), true); }
+  }
+  async function setSt(x, status, extra){ try{ x.status = status; await F.updateDoc(d("inbox", x.id), Object.assign({status, updated: F.serverTimestamp(), ext: false}, extra||{})); }catch(e){ toast(errText(e), true); } }
+  async function addToWish(x){
+    if(lib.games.some(g=>g.title.toLowerCase()===x.game.toLowerCase())){ toast("Эта игра уже есть в твоём списке"); return; }
+    const g = {id:"g"+Date.now().toString(36), order:Math.max(0,...lib.games.map(y=>y.order||0))+1, added:today(), updated:new Date().toISOString(),
+      title:x.game, genre:(allGenres()[0]||"Другое"), status:"wish", rating:0, progress:0,
+      comment: x.type==="ch" ? `🎯 Вызов от ${x.fromNick}${x.cond?": "+x.cond:""}${x.reward?" · награда: "+x.reward:""}` : `💡 Посоветовал ${x.fromNick}${x.note?": "+x.note:""}`};
+    if(x.cover) g.coverUrl = x.cover;
+    lib.games.push(g); await persist(); render(); toast(`«${x.game}» добавлена в «Хочу пройти»`);
+  }
+
+  /* ---------- аватарки ---------- */
+  function avStyle(av){ return av ? ` style="background-image:url('${E(av)}');background-position:center 20%"` : ""; }
+  function avatar(f, big){
+    const st = f.av ? avStyle(f.av) : "";
+    return `<div class="av"${st}${big?' data-bigav="1"':""}>${f.av?"":E((f.nick||"?")[0].toUpperCase())}<i class="${isOnline(f)?"on":""}"></i></div>`;
+  }
+  function myAvatar(){ return `<div class="av me" id="nfMeAvBtn" title="Сменить аватарку"${avStyle(myUser.av)}>${myUser.av?"":E((myUser.nick||"?")[0].toUpperCase())}</div>`; }
+  async function setAvatar(av){
+    try{ await F.updateDoc(d("users", me.uid), {av: av||""}); myUser.av = av||""; view.avmenu = false; renderFr(); foot(); toast(av ? "Аватарка обновлена" : "Аватарка убрана"); }
+    catch(e){ toast(errText(e), true); }
+  }
+  // своя картинка: обрезаем по центру в квадрат и сжимаем до 128×128 (≈10 КБ)
+  function fileToAvatar(file){
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const s = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 128;
+        c.getContext("2d").drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 128, 128); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .85)); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Не получилось открыть картинку")); };
+      img.src = url;
+    });
+  }
+  function avMenuHTML(){
+    const covers = lib.games.map(g=>({t:g.title, c:coverOf(g)})).filter(x=>x.c);
+    return `<div class="avmenu"><b style="font-size:13px">Аватарка</b><div style="margin-top:6px">
+      <button class="btn" id="avUp">📁 Своя картинка…</button>${myUser.av?`<button class="btn" id="avDel">Убрать</button>`:""}<button class="btn" id="nfRename">✎ Сменить ник</button><button class="btn" id="avNo">Готово</button></div>
+      ${covers.length ? `<div class="net-lbl" style="margin-top:8px">или обложка игры из твоего списка:</div><div class="avpick">${covers.map(x=>`<div data-avc="${E(x.c)}" title="${E(x.t)}" style="background-image:url('${E(x.c)}')"></div>`).join("")}</div>` : ""}</div>`;
+  }
+
+  /* ---------- боковая панель «Друзья» ---------- */
+  function openFriends(){ $("#frBack").classList.add("show"); renderFr(); }
+  function closePanel(){ $("#frBack").classList.remove("show"); view.form = null; view.avmenu = false; }
+  function lastSeenText(f){
+    if(isOnline(f)) return f.status.playing ? `<small class="pl">▶ играет в ${E(f.status.playing)}</small>` : `<small style="color:var(--done)">в сети</small>`;
+    if(!f.status || !f.status.lastSeen) return `<small>не в сети</small>`;
+    const m = Math.round((Date.now()-f.status.lastSeen.toMillis())/60000);
+    const t = m < 60 ? `${m} мин` : m < 1440 ? `${Math.round(m/60)} ч` : `${Math.round(m/1440)} дн`;
+    return `<small>был ${t} назад</small>`;
+  }
+  function renderFr(){
+    if(!myUser) return;
+    $("#nfMeAv").innerHTML = myAvatar(); $("#nfMeNick").textContent = myUser.nick; $("#nfCode").textContent = fmtCode(myUser.code);
+    document.querySelectorAll(".nf-tab").forEach(b=>b.classList.toggle("on", b.dataset.ft===view.tab));
+    const inN = inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch"&&x.status==="done").length;
+    $("#nfInboxN").style.display = inN ? "" : "none"; $("#nfInboxN").textContent = inN;
+    const B = $("#nfBody");
+    const top = view.avmenu ? avMenuHTML() : "";
+    if(view.tab==="inbox"){ B.innerHTML = top + inboxHTML(); return; }
+    const f = friends.get(view.friend);
+    const form = view.form && f ? formHTML(view.form, f) : "";
+    const pin = reqIn.filter(r=>r.status==="pending"), pout = reqOut.filter(r=>r.status==="pending");
+    const fl = [...friends.values()].sort((a,b)=> (isOnline(b)-isOnline(a)) || a.nick.localeCompare(b.nick,"ru"));
+    B.innerHTML = top + form
+      + `<div style="display:flex;gap:6px;margin-top:4px"><input class="net-in" id="nfAdd" placeholder="Код друга или ник" style="margin:0"><button class="btn primary" id="nfAddBtn" style="white-space:nowrap">+ Добавить</button></div>`
+      + (pin.length||pout.length ? `<div class="nf-sec">Заявки</div>` : "")
+      + pin.map(r=>`<div class="req">👋 <b>${E(r.fromNick)}</b> хочет дружить<div class="bt"><button class="btn primary" data-acc="${r.id}">Принять</button><button class="btn" data-dec="${r.id}">Отклонить</button></div></div>`).join("")
+      + pout.map(r=>`<div class="req" style="color:var(--muted)">⏳ Ждём ответа: <b>${E(r.toNick)}</b> <span class="net-link" data-dec="${r.id}" style="float:right">отменить</span></div>`).join("")
+      + `<div class="nf-sec">Друзья${fl.length?` · ${fl.length}`:""}</div>`
+      + (fl.length ? fl.map(f=>`<div class="fr ${NET_fview===f.uid?"on":""}" data-fr="${f.uid}">${avatar(f)}<div style="min-width:0;flex:1"><div>${E(f.nick)}</div>${lastSeenText(f)}</div></div>`).join("")
+        : `<div class="nf-empty" style="padding:14px 6px">Пока никого.<br>Скинь другу свой код <b>${E(fmtCode(myUser.code))}</b> — пусть добавит тебя.</div>`)
+      + `<div class="nf-sec" style="margin-top:22px">Вход в сеть</div>
+         <label class="nset"><input type="checkbox" id="nsAuto" ${getS(K_AUTO,"0")==="1"?"checked":""}> Заходить в сеть сам при запуске Игротеки</label>
+         <label class="nset"><input type="checkbox" id="nsRem" ${getS(K_REM,"1")==="1"?"checked":""}> Запомнить вход на этом компьютере (без пароля)</label>
+         <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="nfOff" style="flex:1">🌙 Перейти в офлайн</button><button class="btn danger" id="nfOut" style="flex:1">Выйти из аккаунта</button></div>`;
+  }
+
+  /* ---------- полка друга — в основной части Игротеки ---------- */
+  let NET_fview = null, shelfCache = {};
+  function showFriend(uid){ NET_fview = uid; view.friend = uid; view.form = null; render(); $("main").scrollTop = 0; renderFr(); loadShelf(uid); }
+  function leaveFriend(){ if(!NET_fview) return; NET_fview = null; view.friend = null; view.form = null; if($("#frBack").classList.contains("show")) renderFr(); }
+  function friendViewHTML(){
+    const f = friends.get(NET_fview); if(!f){ NET_fview = null; return null; }
+    const sh = shelfCache[f.uid];
+    let body = `<div class="nf-empty">Загружаю полку…</div>`;
+    if(sh === false) body = `<div class="nf-empty">${E(f.nick)} ещё не открыл свою полку — она появится после его следующего входа в сеть.</div>`;
+    else if(sh && sh.err) body = `<div class="nf-empty">Не удалось загрузить полку: ${E(sh.err)}</div>`;
+    else if(sh){
+      const gs = sh.games || [], done = gs.filter(g=>g.s==="done").length, hrs = Math.round(gs.reduce((a,g)=>a+(g.h||0),0));
+      const order = {playing:0, done:1, notdone:2, wish:3, dropped:4};
+      const sorted = [...gs].sort((a,b)=>(order[a.s]??9)-(order[b.s]??9) || (b.h||0)-(a.h||0));
+      body = `<div style="color:var(--muted);margin:2px 0 4px">${gs.length} игр · пройдено ${done} · ${hrs} ч наиграно</div>
+        <div class="fgrid">${sorted.map(g=>`<div class="fcard" title="${E(g.t)}${g.g?" · "+E(g.g):""}">
+          ${g.c ? `<div class="cv" style="background-image:url('${E(g.c)}')"></div>` : `<div class="cv ph" style="background:hsl(${hue(g.t)},35%,24%)">${E(g.t)}</div>`}
+          <span class="st" style="color:${SC[g.s]||"#fff"}">${S[g.s]||""}</span>
+          <div class="tt">${E(g.t)}</div><div class="mt">${g.r?"★ "+g.r+" · ":""}${g.h?g.h+" ч":""}</div></div>`).join("")}</div>`;
+    }
+    return `<div class="fv-head"><button class="btn" data-fvback="1">← Моя полка</button>${avatar(f)}<div><div style="font-size:20px;font-weight:700">Полка: ${E(f.nick)}</div>${lastSeenText(f)}</div>
+      <div class="spacer" style="flex:1"></div><button class="btn" data-form="rec">💡 Посоветовать игру</button><button class="btn primary" data-form="ch">🎯 Заказать игру</button>
+      <span class="net-link" data-unf="${f.uid}" style="color:var(--muted);margin-left:6px" title="Удалить из друзей">удалить из друзей</span></div>${body}`;
+  }
+  async function loadShelf(uid){
+    try{ const s = await F.getDoc(d("shelves", uid)); shelfCache[uid] = s.exists() ? s.data() : false; }
+    catch(e){ shelfCache[uid] = {err: errText(e)}; }
+    if(NET_fview===uid) render();
+  }
+
+  function formHTML(type, f){
+    const dl = `<datalist id="nfGames">${lib.games.map(g=>`<option value="${E(g.title)}">`).join("")}</datalist>`;
+    if(type==="rec") return `<div class="nf-form"><b>💡 Посоветовать игру — ${E(f.nick)}</b>
+      <div class="net-lbl" style="margin-top:8px">Игра</div><input class="net-in" id="nfGame" list="nfGames" placeholder="Название игры">${dl}
+      <div class="net-lbl">Почему стоит сыграть (необязательно)</div><input class="net-in" id="nfNote" maxlength="200">
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-form="">Отмена</button><button class="btn primary" data-send="rec">Отправить</button></div></div>`;
+    return `<div class="nf-form"><b>🎯 Заказать игру — ${E(f.nick)}</b>
+      <div class="net-lbl" style="margin-top:8px">Игра</div><input class="net-in" id="nfGame" list="nfGames" placeholder="Название игры">${dl}
+      <div class="net-lbl">Условия</div><input class="net-in" id="nfCond" maxlength="200" placeholder="Пройти на харде без смертей">
+      <div class="two"><div><div class="net-lbl">Награда</div><input class="net-in" id="nfReward" maxlength="120" placeholder="С меня пицца"></div>
+      <div><div class="net-lbl">Срок</div><input class="net-in" id="nfUntil" type="date"></div></div>
+      <div class="net-lbl">Сообщение (необязательно)</div><input class="net-in" id="nfNote" maxlength="200">
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-form="">Отмена</button><button class="btn primary" data-send="ch">Отправить вызов</button></div></div>`;
+  }
+  const ST = {new:"новый", accepted:"в процессе", declined:"отказался", done:"ждёт подтверждения", confirmed:"выполнен ✓", thanks:"посмотрел"};
+  function itemHTML(x, incoming){
+    const who = incoming ? `от <b>${E(x.fromNick)}</b>` : `для <b>${E(x.toNick)}</b>`;
+    const head = `<div class="hd">${x.type==="ch"?"🎯 Вызов":"💡 Совет"} ${who}<span class="pill">${ST[x.status]||x.status}</span></div><div class="gm">${E(x.game)}</div>`;
+    const rows = (x.cond?`<div class="row">Условия: ${E(x.cond)}</div>`:"") + (x.reward?`<div class="row">Награда: <b>${E(x.reward)}</b></div>`:"")
+      + (x.until?`<div class="row">Срок: до ${E(x.until.split("-").reverse().join("."))}</div>`:"") + (x.note?`<div class="row" style="color:#cfd3db">«${E(x.note)}»</div>`:"");
+    let bt = "";
+    const has = lib.games.some(g=>g.title.toLowerCase()===String(x.game).toLowerCase());
+    const wish = has ? "" : `<button class="btn" data-wish="${x.id}">+ В «Хочу пройти»</button>`;
+    if(incoming && x.type==="ch"){
+      if(x.status==="new") bt = `<button class="btn primary" data-st="${x.id}:accepted">Принять вызов</button><button class="btn" data-st="${x.id}:declined">Отказаться</button>`;
+      else if(x.status==="accepted") bt = `<button class="btn primary" data-st="${x.id}:done">🏁 Я выполнил!</button>${wish}<button class="btn" data-st="${x.id}:declined">Сдаюсь</button>`;
+      else if(x.status==="done") bt = `<span style="color:var(--muted);font-size:13px">Ждём, когда ${E(x.fromNick)} подтвердит</span>`;
+    } else if(incoming){
+      if(x.status==="new") bt = `${wish}<button class="btn" data-st="${x.id}:thanks">👍 Спасибо</button>`;
+    } else if(x.type==="ch" && x.status==="done") bt = `<button class="btn primary" data-st="${x.id}:confirmed">✓ Засчитать</button><button class="btn" data-st="${x.id}:accepted">Не засчитываю</button>`;
+    if(["declined","thanks","confirmed"].includes(x.status) || (!incoming && x.status==="new")) bt += `<span class="net-link" data-del="${x.id}" style="margin-left:auto;color:var(--muted)">удалить</span>`;
+    return `<div class="ib">${head}${rows}${bt?`<div class="bt">${bt}</div>`:""}</div>`;
+  }
+  function inboxHTML(){
+    const a = inbox.map(x=>itemHTML(x,true)).join(""), b = outbox.map(x=>itemHTML(x,false)).join("");
+    return `<div class="nf-sec" style="margin-top:4px">Мне</div>${a || `<div class="nf-empty" style="padding:12px">Пока пусто</div>`}
+      <div class="nf-sec">Я отправил</div>${b || `<div class="nf-empty" style="padding:12px">Открой полку друга и нажми «🎯 Заказать игру» или «💡 Посоветовать игру»</div>`}`;
+  }
+  const findX = id => inbox.find(x=>x.id===id) || outbox.find(x=>x.id===id);
+
+  /* ---------- кнопки ---------- */
+  async function onClick(e){
+    const t = e.target.closest("[data-acc],[data-dec],[data-fr],[data-form],[data-send],[data-st],[data-wish],[data-del],[data-unf],[data-fvback],[data-avc],#nfRename,#nfMeAvBtn,#avUp,#avDel,#avNo,#nfAddBtn,#nfOut,#nfOff,#nfCode"); if(!t) return;
+    if(t.id==="nfRename") return renameNick();
+    if(t.id==="nfMeAvBtn"){ view.avmenu = !view.avmenu; return renderFr(); }
+    if(t.id==="avUp") return $("#avFile").click();
+    if(t.id==="avDel") return setAvatar("");
+    if(t.id==="avNo"){ view.avmenu = false; return renderFr(); }
+    if(t.dataset.avc) return setAvatar(t.dataset.avc);
+    if(t.id==="nfAddBtn") return addFriend();
+    if(t.id==="nfCode") return navigator.clipboard.writeText(fmtCode(myUser.code)).then(()=>toast("Код скопирован: "+fmtCode(myUser.code))).catch(()=>{});
+    if(t.id==="nfOff") return goOffline();
+    if(t.id==="nfOut"){ if(!(await confirmBox("Выйти из аккаунта?", "В следующий раз нужно будет ввести почту и пароль. Игротека продолжит работать офлайн."))) return; return logout(); }
+    if(t.dataset.acc) return accept(reqIn.find(r=>r.id===t.dataset.acc));
+    if(t.dataset.dec) return decline([...reqIn,...reqOut].find(r=>r.id===t.dataset.dec));
+    if(t.dataset.fr){ view.tab = "friends"; return showFriend(t.dataset.fr); }
+    if(t.dataset.fvback){ leaveFriend(); return render(); }
+    if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form) $("#frBack").classList.add("show"); renderFr();
+      if(view.form) setTimeout(()=>{ $("#nfBody").scrollTop = 0; $("#nfGame") && $("#nfGame").focus(); },30); return; }
+    if(t.dataset.send) return send(t.dataset.send);
+    if(t.dataset.st){ const [id, st] = t.dataset.st.split(":"); const x = findX(id); if(x){ await setSt(x, st); if(st==="accepted" && x.to===me.uid) addToWish(x); if(st==="confirmed") toast(`🏆 Вызов «${x.game}» засчитан. Награда: ${x.reward||"—"}`); } return; }
+    if(t.dataset.wish){ const x = findX(t.dataset.wish); if(x) addToWish(x); return; }
+    if(t.dataset.del){ try{ await F.deleteDoc(d("inbox", t.dataset.del)); }catch(err){ toast(errText(err), true); } return; }
+    if(t.dataset.unf){ const f = friends.get(t.dataset.unf); if(f){ await unfriend(f); } }
+  }
+  function wire(){
+    document.querySelectorAll("#netBack [data-nt]").forEach(b=>b.onclick=()=>setMode(b.dataset.nt));
+    $("#netGo").onclick = submit; $("#netNo").onclick = () => $("#netBack").classList.remove("show"); $("#netForgot").onclick = forgot;
+    ["netMail","netPass","netNick"].forEach(id=>$("#"+id).onkeydown=e=>{ if(e.key==="Enter") submit(); });
+    $("#nfClose").onclick = closePanel;
+    document.querySelectorAll(".nf-tab").forEach(b=>b.onclick=()=>{ view.tab=b.dataset.ft; renderFr(); });
+    $("#frBack").addEventListener("click", onClick);
+    $("#frBack").addEventListener("change", async e => {
+      if(e.target.id==="nsAuto"){ setS(K_AUTO, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Игротека будет сама заходить в сеть при запуске" : "При запуске Игротека будет в офлайне — в сеть заходишь сам"); }
+      if(e.target.id==="nsRem"){ const r = e.target.checked; setS(K_REM, r ? "1" : "0"); setS(K_NICK, r && myUser ? myUser.nick : null);
+        if(!r){ setS(K_AUTO, "0"); const a = $("#nsAuto"); if(a) a.checked = false; }
+        try{ await F.setPersistence(auth, r ? F.browserLocalPersistence : F.browserSessionPersistence); }catch(er){}
+        toast(r ? "Вход запомнен — в сеть без пароля" : "Вход не запоминается: после закрытия Игротеки понадобится пароль"); }
+    });
+    $("#content").addEventListener("click", e => { if(NET_fview && e.target.closest("[data-fvback],[data-form],[data-unf]")) onClick(e); });
+    $("#frBack").addEventListener("keydown", e => { if(e.target.id==="nfAdd" && e.key==="Enter") addFriend(); });
+    $("#avFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+      try{ setAvatar(await fileToAvatar(f)); }catch(er){ toast(er.message, true); } };
+    document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#frBack").classList.contains("show") && !document.querySelector(".back.show")) closePanel(); });
+    // любой переход в своей Игротеке (жанры, статусы, поиск) — уходим с полки друга
+    for(const sel of ["aside", "#chips", "header .logo"]) document.querySelector(sel).addEventListener("click", e => { if(NET_fview && !e.target.closest("#netFoot")) leaveFriend(); }, true);
+    $("#q").addEventListener("input", () => leaveFriend(), true);
+  }
+
+  /* ---------- старт ---------- */
+  function init(){
+    wire(); foot();
+    // полка друзьям обновляется сама после изменений в списке
+    const _render = render; render = function(){ const r = _render.apply(this, arguments);
+      if(NET_fview){ const h = friendViewHTML(); if(h){ $("#toolbar").style.display = "none"; $("#content").innerHTML = h; } } return r; };
+    const _persist = persist; persist = async function(){ const r = await _persist.apply(this, arguments); trackDone(); if(me && myUser){ schedShelf(); checkChallenges(); } return r; };
+    trackDone();
+    // переход с v14: раньше вход всегда был автоматическим — запоминаем ник, но в сеть сами не заходим
+    if(getS(FLAG,"")==="1"){ setS(FLAG, null); if(getS(K_REM,null)==null) setS(K_REM, "1"); if(!getS(K_NICK,"")) setS(K_NICK, (profiles.find(x=>x.id===cur)||{}).name || "мой аккаунт"); }
+    foot();
+    const auto = getS(K_AUTO,"0")==="1" && getS(K_REM,"1")==="1";
+    if(auto){ wantOnline = true; load().catch(()=>{ /* нет интернета — тихо остаёмся офлайн */ }); }
+    window.addEventListener("online", () => { if(wantOnline && !F) load().catch(()=>{}); });
+  }
+  return {init, openLogin, openFriends};
+})();
+NET.init();
+</script>
