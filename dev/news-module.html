@@ -1,0 +1,61 @@
+<!-- ===================== ЧТО НОВОГО (v16.1) ===================== -->
+<style>
+#newsBtn .ndot{display:none;margin-left:auto;background:var(--accent);color:#1a1206;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:800;letter-spacing:.5px}
+#newsBtn.has .ndot{display:inline-block}
+.news{padding:6px 20px 18px;max-height:70vh;overflow:auto}
+.news details{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel2)}
+.news details[open]{border-color:#5a4220}
+.news summary{cursor:pointer;padding:10px 14px;font-weight:700;color:#fff;list-style:none;display:flex;gap:8px;align-items:center}
+.news summary::-webkit-details-marker{display:none}
+.news summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+.news details[open] summary::before{transform:rotate(90deg)}
+.news summary .cur{margin-left:auto;font-size:11px;font-weight:700;color:#1a1206;background:var(--accent);border-radius:9px;padding:1px 8px}
+.news .nb{white-space:pre-wrap;font-size:13.5px;line-height:1.55;color:#cfd3db;padding:0 16px 12px 30px}
+</style>
+<div class="back" id="newsBack">
+  <div class="modal small-modal" style="width:min(620px,100%)">
+    <h3>📰 Что нового в Игротеке</h3>
+    <div class="news" id="newsBody"></div>
+    <div class="mfoot"><div class="spacer"></div><button class="btn primary" id="newsOk">Понятно</button></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* Список обновлений прямо в программе: пункт «📰 Что нового» в меню слева. Метка NEW горит, пока новую версию не открыли. */
+(() => {
+  const NEWS = __NEWS__;
+  const K = "igroteka.newsSeen";
+  const get = () => { try{ return localStorage.getItem(K)||""; }catch(e){ return ""; } };
+  const set = v => { try{ localStorage.setItem(K, v); }catch(e){} };
+  function sections(){
+    const out = []; let cur = null;
+    for(const line of NEWS.replace(/\r/g,"").split("\n").slice(1)){
+      if(line && !/^\s/.test(line)){ cur = {title: line.trim(), body: []}; out.push(cur); }
+      else if(cur) cur.body.push(line.replace(/^  /,""));
+    }
+    return out.map(s => ({title: s.title, body: s.body.join("\n").trim()})).filter(s => s.body);
+  }
+  function open(){
+    const ss = sections(), v = "v" + IGROTEKA_VERSION;
+    $("#newsBody").innerHTML = ss.map((s,i) => {
+      const isCur = s.title.toUpperCase().startsWith("НОВОЕ В " + v.toUpperCase() + " ") || s.title.toUpperCase() === "НОВОЕ В " + v.toUpperCase();
+      return `<details ${i===0?"open":""}><summary>${esc(s.title.replace(/^НОВОЕ В /i,"").replace(/^v/,"Версия "))}${isCur?`<span class="cur">у тебя сейчас</span>`:""}</summary><div class="nb">${esc(s.body)}</div></details>`;
+    }).join("") || `<div style="color:var(--muted);padding:20px">Список обновлений пуст.</div>`;
+    $("#newsBack").classList.add("show");
+    set(IGROTEKA_VERSION); mark();
+  }
+  function mark(){ const b = $("#newsBtn"); if(b) b.classList.toggle("has", get() !== IGROTEKA_VERSION); }
+  function init(){
+    const up = $("#updCheck"); if(!up) return;
+    const b = document.createElement("div"); b.className = "g"; b.id = "newsBtn"; b.title = "Что изменилось в последних версиях";
+    b.innerHTML = `📰 Что нового <span class="ndot">NEW</span>`;
+    up.parentNode.insertBefore(b, up);
+    b.onclick = open;
+    $("#newsOk").onclick = () => $("#newsBack").classList.remove("show");
+    $("#newsBack").addEventListener("click", e => { if(e.target.id==="newsBack") $("#newsBack").classList.remove("show"); });
+    mark();
+  }
+  window.openNews = open;
+  init();
+})();
+</script>

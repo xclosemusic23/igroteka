@@ -3235,7 +3235,9 @@ const NET = (() => {
     if(t.dataset.acc) return accept(reqIn.find(r=>r.id===t.dataset.acc));
     if(t.dataset.dec) return decline([...reqIn,...reqOut].find(r=>r.id===t.dataset.dec));
     if(t.dataset.fr){ view.tab = "friends"; view.chat = null; return showFriend(t.dataset.fr); }
-    if(t.dataset.fvback){ leaveFriend(); return render(); }
+    if(t.dataset.fvback){ leaveFriend(); // «Моя полка» — всегда все свои игры, без старых фильтров
+      Object.assign(ui, {genre:"*", status:"*", src:"", list:"", series:"", q:""}); if(ui.view!=="list") ui.view = "list"; const q = $("#q"); if(q) q.value = "";
+      render(); $("main").scrollTop = 0; return; }
     if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); } renderFr();
       if(view.form) setTimeout(()=>{ $("#nfBody").scrollTop = 0; $("#nfGame") && $("#nfGame").focus(); },30); return; }
     if(t.dataset.send) return send(t.dataset.send);

@@ -51,7 +51,7 @@
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-top:10px}
 .fcard{position:relative}
 .fcard .cv{aspect-ratio:2/3;border-radius:7px;background:#232731 center/cover no-repeat;display:flex;align-items:flex-end;padding:6px;font-size:12px;font-weight:600;overflow:hidden}
-.fcard .cv.ph{align-items:center;justify-content:center;text-align:center;padding:8px;color:#dfe3ea}
+.fcard .cv.fph{align-items:center;justify-content:center;text-align:center;padding:8px;color:#dfe3ea}
 .fcard .st{position:absolute;top:5px;left:5px;font-size:10.5px;padding:1px 6px;border-radius:9px;background:#000b}
 .fcard .tt{font-size:12px;margin-top:4px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .fcard .mt{font-size:11px;color:var(--muted)}
@@ -635,15 +635,24 @@ const NET = (() => {
     if(srt==="h") return [...gs].sort((a,b)=>(b.h||0)-(a.h||0) || az(a,b));
     return [...gs].sort((a,b)=>(order[a.s]??9)-(order[b.s]??9) || (b.h||0)-(a.h||0) || az(a,b));
   }
+  // если обложка не загрузится — под ней запасная картинка Steam и цветная заглушка
+  function coverBg(g){
+    const h = hue(g.t||"?"), grad = `linear-gradient(160deg,hsl(${h} 45% 30%),hsl(${(h+40)%360} 50% 12%))`;
+    if(!g.c) return `background:${grad}`;
+    const u = String(g.c).replace(/'/g,"%27"), layers = [`url('${E(u)}')`];
+    const m = u.match(/^(https:\/\/[^ ]*?\/apps\/\d+\/)library_600x900(_2x)?\.jpg$/);
+    if(m){ if(m[2]) layers.push(`url('${E(m[1])}library_600x900.jpg')`); layers.push(`url('${E(m[1])}header.jpg')`); }
+    return `background-image:${layers.join(",")},${grad};background-size:cover;background-position:center`;
+  }
   function fSpine(g, i){
-    const h = hue(g.t||"?"), bg = g.c ? `background-image:url('${E(g.c).replace(/'/g,"%27")}')` : `background:linear-gradient(180deg,hsl(${h} 50% 34%),hsl(${(h+40)%360} 55% 14%))`;
+    const bg = coverBg(g);
     const s = STATUS[g.s] || STATUS.done;
     return `<div class="spine fsp2" tabindex="0" data-fg="${i}" title="${E(g.t)} · ${S[g.s]||""}${g.h?" · "+g.h+" ч":""}">${g.s==="done"?`<div class="stk" title="Пройдено">✓</div>`:""}<div class="tp"></div><div class="cv" style="${bg}"></div><div class="f"><div class="sb" style="${bg}"></div><div class="st2"></div>
       <div class="top">${s.icon}</div><div class="tt">${E(g.t)}</div><div class="bt">${g.r?"★"+g.r:""}</div></div></div>`;
   }
   function fCard(g, i){
     return `<div class="fcard" data-fg="${i}" title="${E(g.t)}${g.g?" · "+E(g.g):""}">
-      ${g.c ? `<div class="cv" style="background-image:url('${E(g.c)}')"></div>` : `<div class="cv ph" style="background:hsl(${hue(g.t||"?")},35%,24%)">${E(g.t)}</div>`}
+      <div class="cv${g.c?"":" fph"}" style="${coverBg(g)}">${g.c?"":E(g.t)}</div>
       <span class="st" style="color:${SC[g.s]||"#fff"}">${S[g.s]||""}</span>
       <div class="tt">${E(g.t)}</div><div class="mt">${g.r?"★ "+g.r+" · ":""}${g.h?g.h+" ч":""}</div></div>`;
   }
@@ -684,7 +693,7 @@ const NET = (() => {
     if(mine) kv.push(["У тебя", `${(STATUS[mine.status]||STATUS.done).icon} ${S[mine.status]||""}${mine.rating?` · ★ ${mine.rating}`:""}`]);
     const ach = g.a && g.a[1] ? `<div style="margin-top:12px;font-size:13px">🏆 Достижения: <b>${g.a[0]} / ${g.a[1]}</b> (${Math.round(g.a[0]*100/g.a[1])}%)<div class="achb"><i style="width:${Math.round(g.a[0]*100/g.a[1])}%"></i></div></div>` : "";
     $("#fgModal").innerHTML = `<button class="nfp-x fgx" data-fgx="1" title="Закрыть (Esc)">✕</button><div class="fgm">
-      ${g.c ? `<div class="cv" style="background-image:url('${E(g.c)}')"></div>` : `<div class="cv" style="background:linear-gradient(160deg,hsl(${h} 45% 30%),hsl(${(h+40)%360} 50% 12%));display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:700">${E(g.t)}</div>`}
+      ${g.c ? `<div class="cv" style="${coverBg(g)}"></div>` : `<div class="cv" style="background:linear-gradient(160deg,hsl(${h} 45% 30%),hsl(${(h+40)%360} 50% 12%));display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-weight:700">${E(g.t)}</div>`}
       <div style="min-width:0"><div style="color:var(--muted);font-size:12.5px">Полка ${E(f.nick)}</div><h3>${E(g.t)}</h3>
         <div class="kv">${kv.map(([k,v])=>`<span>${k}</span><div>${v}</div>`).join("")}</div>${ach}
         ${g.m ? `<div class="cm">💬 ${E(g.m)}</div>` : `<div style="color:var(--muted);font-size:13px;margin-top:12px">Комментария нет</div>`}
@@ -825,7 +834,9 @@ const NET = (() => {
     if(t.dataset.acc) return accept(reqIn.find(r=>r.id===t.dataset.acc));
     if(t.dataset.dec) return decline([...reqIn,...reqOut].find(r=>r.id===t.dataset.dec));
     if(t.dataset.fr){ view.tab = "friends"; view.chat = null; return showFriend(t.dataset.fr); }
-    if(t.dataset.fvback){ leaveFriend(); return render(); }
+    if(t.dataset.fvback){ leaveFriend(); // «Моя полка» — всегда все свои игры, без старых фильтров
+      Object.assign(ui, {genre:"*", status:"*", src:"", list:"", series:"", q:""}); if(ui.view!=="list") ui.view = "list"; const q = $("#q"); if(q) q.value = "";
+      render(); $("main").scrollTop = 0; return; }
     if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); } renderFr();
       if(view.form) setTimeout(()=>{ $("#nfBody").scrollTop = 0; $("#nfGame") && $("#nfGame").focus(); },30); return; }
     if(t.dataset.send) return send(t.dataset.send);
