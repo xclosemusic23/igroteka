@@ -117,7 +117,14 @@
 .fgm .achb i{display:block;height:100%;background:var(--accent)}
 .fgx{position:absolute;top:8px;right:8px}
 .spine.fsp2 .tt{pointer-events:none}
-body.nfp-open.fview main{padding-right:380px}
+/* v17.2: панель «Друзья» не закрывает игры — вся Игротека сдвигается влево и перестраивается */
+.app{transition:padding-right .22s ease} .app>main,.app>header{min-width:0}
+body.nfp-open .app{padding-right:380px}
+body.nfp-open header{overflow:hidden} body.nfp-open header .chips{min-width:0;overflow-x:auto;scrollbar-width:none;flex:0 1 auto}
+body.nfp-open header .chips::-webkit-scrollbar{display:none} body.nfp-open header .search{min-width:120px}
+body.nfp-open header #addBtn,body.nfp-open header .prof{flex:none}
+body.nfp-open .toolbar{flex-wrap:wrap}
+@media (max-width:900px){body.nfp-open .app{padding-right:0}}
 @media (max-width:560px){ .fgm{grid-template-columns:1fr} .fgm .cv{max-width:180px} }
 </style>
 
@@ -617,8 +624,9 @@ const NET = (() => {
   }
 
   /* ---------- боковая панель «Друзья» ---------- */
-  function openFriends(){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr(); }
-  function closePanel(){ $("#frBack").classList.remove("show"); document.body.classList.remove("nfp-open"); view.form = null; view.avmenu = false; view.chat = null; }
+  const relayout = () => setTimeout(()=>window.dispatchEvent(new Event("resize")), 240);
+  function openFriends(){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr(); relayout(); }
+  function closePanel(){ $("#frBack").classList.remove("show"); document.body.classList.remove("nfp-open"); view.form = null; view.avmenu = false; view.chat = null; relayout(); }
   function lastSeenText(f){
     if(isOnline(f)) return f.status.playing ? `<small class="pl">▶ ${f.status.pc?`<span class="plg" style="background-image:url('${E(f.status.pc)}')"></span>`:""}играет в ${E(f.status.playing)}</small>` : `<small style="color:var(--done)">в сети</small>`;
     if(!f.status || !f.status.lastSeen) return `<small>не в сети</small>`;
@@ -766,7 +774,7 @@ const NET = (() => {
     const last = Math.max(0, ...(f.msgs||[]).map(msOf));
     if(last > (readMap[f.pid]||0)){ readMap[f.pid] = last; setS(K_READ, JSON.stringify(readMap)); foot(); }
   }
-  function openChat(uid){ view.tab = "friends"; view.chat = uid; view.form = null; view.avmenu = false; $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr();
+  function openChat(uid){ view.tab = "friends"; view.chat = uid; view.form = null; view.avmenu = false; $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr(); relayout();
     setTimeout(()=>{ const t = $("#chatIn"); t && t.focus(); }, 60); }
   function chatHTML(f){
     return `<div class="chatw"><div class="chat-head"><button class="btn" data-chatback="1">←</button>${avatar(f, true)}<div style="min-width:0;flex:1"><b>${E(f.nick)}</b><div id="chatSt">${lastSeenText(f)}</div></div>
@@ -881,7 +889,7 @@ const NET = (() => {
     if(t.dataset.fvback){ leaveFriend(); // «Моя полка» — всегда все свои игры, без старых фильтров
       Object.assign(ui, {genre:"*", status:"*", src:"", list:"", series:"", q:""}); if(ui.view!=="list") ui.view = "list"; const q = $("#q"); if(q) q.value = "";
       render(); $("main").scrollTop = 0; return; }
-    if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); } renderFr();
+    if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); relayout(); } renderFr();
       if(view.form) setTimeout(()=>{ $("#nfBody").scrollTop = 0; $("#nfGame") && $("#nfGame").focus(); },30); return; }
     if(t.dataset.send) return send(t.dataset.send);
     if(t.dataset.st){ const [id, st] = t.dataset.st.split(":"); const x = findX(id); if(x){ await setSt(x, st); if(st==="accepted" && x.to===me.uid) addToWish(x); if(st==="confirmed") toast(`🏆 Вызов «${x.game}» засчитан. Награда: ${x.reward||"—"}`); } return; }
