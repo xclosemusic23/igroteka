@@ -1,0 +1,263 @@
+<!-- ===================== КОЛЛЕКЦИОННЫЕ КАРТОЧКИ (v17.1) ===================== -->
+<style>
+@font-face{font-family:"IgCard";src:url(data:font/woff;base64,__CARD_FONT__) format("woff");font-weight:100 900;font-style:italic}
+.cd{position:relative;width:var(--cw,220px);aspect-ratio:672/900;container-type:inline-size;border-radius:3.5cqw;flex:none;
+  font-family:"IgCard",sans-serif;font-style:italic;transform-style:preserve-3d;transition:transform .25s ease,box-shadow .25s;user-select:none}
+.cd .cd-art{position:absolute;left:12.6%;top:8.3%;width:74.8%;height:72%;background:#111 center/cover no-repeat}
+.cd .cd-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8cqw;font-weight:900;font-size:7cqw;color:#fff8;text-transform:uppercase}
+.cd .cd-fr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cd .cd-tx>span{flex:none}
+.cd .cd-tx{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;text-transform:uppercase;white-space:nowrap;overflow:hidden;line-height:1}
+.cd .cd-tt{font-weight:900;letter-spacing:.25cqw;font-size:3.8cqw;left:29%;right:29%}
+.cd .cd-dt{font-weight:900;letter-spacing:.18cqw;font-size:3cqw;left:28%;right:28%}
+.cd .cd-rr{font-weight:900;letter-spacing:.8cqw;font-size:2.7cqw;left:32%;right:32%}
+.cd .cd-stats{position:absolute;left:19%;right:19%;display:flex;gap:1.6%;top:68.25%;height:5.5%}
+.cd .cd-st{flex:1;background:#08090ccc;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);border-top:.35cqw solid var(--acc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5cqw}
+.cd .cd-st b{font-weight:900;font-size:2.9cqw;color:#fff;letter-spacing:.1cqw;line-height:1}
+.cd .cd-st i{font-style:italic;font-weight:800;font-size:1.25cqw;letter-spacing:.25cqw;color:var(--acc2);line-height:1}
+.cd .cd-holo{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:color-dodge;
+  background:linear-gradient(115deg,transparent 20%,rgba(255,0,140,.35) calc(var(--mx,50%) - 18%),rgba(0,255,230,.35) var(--mx,50%),rgba(255,230,0,.35) calc(var(--mx,50%) + 18%),transparent 80%),
+             radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 45%)}
+.cd.r-epic .cd-holo{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,190,90,.45),transparent 50%)}
+.cd.r-ch .cd-holo{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,90,40,.45),transparent 50%)}
+.cd:hover .cd-holo,.cd.big .cd-holo{opacity:1}
+.cd.r-common .cd-holo,.cd.r-rare .cd-holo{display:none}
+.cd.r-ch .cd-fr{animation:cdBreath 2.4s ease-in-out infinite}
+@keyframes cdBreath{50%{filter:brightness(1.18) saturate(1.15)}}
+.cd .cd-rr.cd-rainbow{background:linear-gradient(90deg,#ff3d7f,#ffb300,#3dff9b,#28c8ff,#b44dff,#ff3d7f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:cdRain 4s linear infinite}
+@keyframes cdRain{to{background-position:200% 0}}
+.cd .cd-newb{position:absolute;top:-1.5cqw;right:-1.5cqw;background:var(--accent);color:#1a1206;font:800 11px/1 sans-serif;font-style:normal;padding:4px 7px;border-radius:9px;z-index:2}
+/* рубашка */
+.cd-back{position:absolute;inset:0;border-radius:3.5cqw;backface-visibility:hidden;
+  background:radial-gradient(circle at 50% 42%,#3a2810 0,#16120c 45%,#0b0b0e 75%),#0b0b0e;border:1.2cqw solid #22252d;box-shadow:inset 0 0 0 .5cqw #e8a33855;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw}
+.cd-back .lg{font-family:"IgCard",sans-serif;font-weight:900;font-style:italic;font-size:8cqw;letter-spacing:.6cqw;color:var(--accent);text-shadow:0 0 4cqw #e8a338aa}
+.cd-back .gm{width:30cqw;height:30cqw;border-radius:50%;border:1cqw solid #e8a33866;box-shadow:0 0 6cqw #e8a33855,inset 0 0 6cqw #e8a33833;display:flex;align-items:center;justify-content:center;font-size:12cqw}
+.cd-back .hn{font-family:"IgCard",sans-serif;font-weight:800;font-style:italic;font-size:3cqw;letter-spacing:.4cqw;color:#cfd3db99;text-transform:uppercase}
+.cd-face{position:absolute;inset:0;backface-visibility:hidden}
+/* альбом */
+.al-back{position:fixed;inset:0;background:var(--bg,#121419);display:none;z-index:41;flex-direction:column}
+.al-back.show{display:flex}
+.al-head{display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+.al-head h2{margin:0;font-size:20px;color:#fff}
+.al-head .cnt{color:var(--muted);font-size:13px}
+.al-head .tchips button{font-size:12.5px}
+.al-x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;width:40px;height:40px;border-radius:8px}
+.al-x:hover{background:var(--panel2);color:var(--text)}
+.al-grid{flex:1;overflow:auto;padding:22px 24px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px 16px;justify-items:center;align-content:start}
+.al-grid .cd{--cw:190px;cursor:pointer}
+.al-grid .cd:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 40px #000a}
+.al-empty{grid-column:1/-1;color:var(--muted);padding:60px 0;text-align:center;font-size:14px;line-height:1.6}
+.al-sz{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+/* крупный просмотр и раскрытие */
+.cz-back{position:fixed;inset:0;background:#000d;display:none;z-index:45;align-items:center;justify-content:center;flex-direction:column;gap:18px;perspective:1400px}
+.cz-back.show{display:flex}
+.cz-back .cd{--cw:min(400px,42vh);box-shadow:0 30px 80px #000c}
+.cz-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.cz-cap{color:#fff;font-size:15px;text-align:center;min-height:22px}
+.cz-cap small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+.cd-flip{position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+.cd-flip.open{transform:rotateY(180deg)}
+.cd-flip .cd-face{transform:rotateY(180deg)}
+.cd-flip:not(.open){animation:cdFloat 2.2s ease-in-out infinite}
+@keyframes cdFloat{50%{transform:translateY(-10px)}}
+.cd-burst{position:absolute;inset:-30%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,var(--bc,#fff) 0,transparent 60%)}
+.cd-flip.open .cd-burst{animation:cdBurst 1s ease-out .35s}
+@keyframes cdBurst{0%{opacity:0;transform:scale(.4)}30%{opacity:.85}100%{opacity:0;transform:scale(1.4)}}
+#albumBtn .ndot{display:none;margin-left:auto;background:var(--accent);color:#1a1206;border-radius:9px;padding:0 6px;font-size:10.5px;font-weight:800}
+#albumBtn.has .ndot{display:inline-block}
+</style>
+<div class="al-back" id="alBack">
+  <div class="al-head"><h2>🃏 Альбом</h2><span class="cnt" id="alCnt"></span>
+    <div class="tchips" id="alF"></div><div class="al-sz">Размер <input type="range" id="alSz" min="140" max="300" value="190"></div>
+    <button class="al-x" id="alX" title="Закрыть (Esc)">✕</button></div>
+  <div class="al-grid" id="alGrid"></div>
+</div>
+<div class="cz-back" id="czBack"><div id="czCard"></div><div class="cz-cap" id="czCap"></div><div class="cz-btns" id="czBtns"></div></div>
+<input type="file" id="czFile" accept="image/*" style="display:none">
+<script>
+"use strict";
+/* Коллекционные карточки: за каждую пройденную игру. Редкость — по часам, достижениям, платине и вызовам.
+   Рамки нарисованы нейросетью (5 штук), картинка внутри — своя или обложка игры, весь текст пишет Игротека. */
+(() => {
+  const FR = __CARD_FRAMES__;
+  // положение табличек у каждой рамки (доли высоты карточки)
+  const GEO = {common:{t:111,b:1006,r:1094}, rare:{t:105,b:1007,r:1092}, epic:{t:105,b:980,r:1090}, plat:{t:106,b:978,r:1090}, ch:{t:106,b:1009,r:1090}};
+  const PAL = {
+    common:{t:"#22242a", b:"#28241e", r:"#2e3038", acc:"#b9bcc6", acc2:"#d5d8e0", glow:"", label:"ОБЫЧНАЯ"},
+    rare:  {t:"#f5f7fc", b:"#1a1c22", r:"#ff5a50", acc:"#ff3a3a", acc2:"#ff8a80", glow:"0 0 1.2cqw #ff2828, 0 0 2.6cqw #ff2828aa", st:true, label:"РЕДКАЯ"},
+    epic:  {t:"#ffc878", b:"#ffcd8c", r:"#ffaf46", acc:"#ff8a14", acc2:"#ffb45a", glow:"0 0 1.2cqw #ff8214, 0 0 2.6cqw #ff8214aa", st:true, label:"ЭПИЧЕСКАЯ"},
+    plat:  {t:"#1a1c24", b:"#1a1c24", r:"rainbow", acc:"#ffffff", acc2:"#ffffff", glow:"0 0 1.5cqw #fff8", label:"ПЛАТИНА"},
+    ch:    {t:"#ffa05f", b:"#ffc396", r:"#ff6e3c", acc:"#ff3c14", acc2:"#ff8a5a", glow:"0 0 1.2cqw #ff3c14, 0 0 2.6cqw #ff3c14aa", st:true, label:"ВЫЗОВ"},
+  };
+  const RANK = {common:0, rare:1, epic:2, ch:3, plat:4};
+  const ORDER = ["plat","ch","epic","rare","common"];
+  const achP = g => g.ach && g.ach[1] ? g.ach[0]*100/g.ach[1] : null;
+  const chOf = g => { const m = lib.chInfo || {}; return m[norm(cleanT(g.title))] || null; };
+  function rarOf(g){
+    const p = achP(g), h = H(g);
+    if(g.ach && g.ach[1] && g.ach[0] >= g.ach[1]) return "plat";
+    if(chOf(g)) return "ch";
+    if(h >= 50 || (p !== null && p >= 80)) return "epic";
+    if(h >= 20 || (p !== null && p >= 50)) return "rare";
+    return "common";
+  }
+  const games = () => (typeof lib !== "undefined" && lib && lib.games) ? lib.games : [];
+  // выдать карточки: новым пройденным — с раскрытием, при первом запуске — все старые сразу (без анимации)
+  function sync(){
+    if(!lib || !lib.games) return false;
+    const first = !lib.cards; if(first) lib.cards = {};
+    let ch = false, no = Math.max(0, ...Object.values(lib.cards).map(c=>c.no||0));
+    const done = lib.games.filter(g=>g.status==="done" && !lib.cards[g.id])
+      .sort((a,b)=>String(a.finished||a.added||"").localeCompare(String(b.finished||b.added||"")));
+    for(const g of done){ lib.cards[g.id] = {no: ++no, rar: rarOf(g), at: g.finished || today(), seen: first}; ch = true; }
+    for(const g of lib.games){ const c = lib.cards[g.id]; if(!c || g.status!=="done") continue;
+      const r = rarOf(g); if(RANK[r] > RANK[c.rar]){ c.rar = r; c.up = true; c.seen = false; ch = true; } }
+    if(first && done.length) setTimeout(()=>toast(`🃏 В альбоме уже ${done.length} ${plural(done.length)} — за пройденные игры`), 1500);
+    return ch;
+  }
+  const plural = n => n%10===1&&n%100!==11 ? "карточка" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "карточки" : "карточек";
+  const fmtDate = d => d ? String(d).slice(0,10).split("-").reverse().join(".") : "";
+  function artLayers(g, c){
+    const list = [];
+    if(c && c.art) list.push(c.art);
+    for(const u of (coverList(g)||[])) list.push(u);
+    const h = hue(g.title||"?");
+    const grad = `linear-gradient(160deg,hsl(${h} 45% 30%),hsl(${(h+40)%360} 50% 12%))`;
+    return (list.length ? list.map(u=>`url('${esc(String(u).replace(/'/g,"%27"))}')`).join(",") + "," : "") + grad;
+  }
+  function cardHTML(g, c, opt={}){
+    const r = c.rar, P = PAL[r], G = GEO[r], pct = y => (y/1200*100).toFixed(2)+"%";
+    const p = achP(g), h = Math.round(H(g));
+    const s2 = p !== null ? [Math.round(p)+"%", "ДОСТИЖЕНИЯ"] : g.rating ? ["★ "+g.rating, "ОЦЕНКА"] : ["—", "ДОСТИЖЕНИЯ"];
+    const who = r==="ch" ? chOf(g) : null;
+    const rTxt = who ? "ВЫЗОВ · " + who : P.label;
+    const stroke = P.st ? "text-shadow:0 .25cqw 0 #000,0 0 .6cqw #000c;" : "";
+    return `<div class="cd r-${r}${opt.big?" big":""}" data-cid="${esc(g.id)}" style="--acc:${P.acc};--acc2:${P.acc2}">
+      <div class="cd-art" style="background-image:${artLayers(g,c)}"></div>
+      <img class="cd-fr" src="${FR[r]}" alt="">
+      <div class="cd-tx cd-tt" data-fit data-alt="${esc(JSON.stringify(shortNames(g.title)))}" style="top:calc(${pct(G.t)} - 2.4%);height:4.8%;color:${P.t};${stroke}"><span>${esc(g.title)}</span></div>
+      <div class="cd-stats"><div class="cd-st"><b>${h} Ч</b><i>НАИГРАНО</i></div><div class="cd-st"><b>${esc(s2[0])}</b><i>${s2[1]}</i></div><div class="cd-st"><b>№ ${c.no}</b><i>В КОЛЛЕКЦИИ</i></div></div>
+      <div class="cd-tx cd-dt" data-fit style="top:calc(${pct(G.b)} - 2.2%);height:4.4%;color:${P.b}"><span>ПРОЙДЕНО${c.at?" "+fmtDate(c.at):""}</span></div>
+      <div class="cd-tx cd-rr${P.r==="rainbow"?" cd-rainbow":""}" data-fit style="top:calc(${pct(G.r)} - 2%);height:4%;color:${P.r==="rainbow"?"#fff":P.r};${P.glow?`text-shadow:${P.glow}`:""}"><span>${esc(rTxt)}</span></div>
+      <div class="cd-holo"></div>${opt.isNew?`<span class="cd-newb">NEW</span>`:""}</div>`;
+  }
+  // длинные надписи — уменьшить, чтобы влезли в табличку
+  function fit(root){ requestAnimationFrame(()=>fitNow(root)); try{ document.fonts.load('900 italic 20px "IgCard"').then(()=>fitNow(root)); }catch(e){} }
+  // короткие варианты длинного названия: «The Elder Scrolls V: Skyrim Special Edition» → «Skyrim Special Edition» → «Skyrim»
+  function shortNames(t){
+    const out = [t], add = x => { x = x.trim(); if(x && x.length >= 2 && !out.includes(x)) out.push(x); };
+    const cut = t.split(/\s*[:—–]\s*|\s+-\s+/); if(cut.length > 1) add(cut.slice(1).join(" ")), add(cut[0]);
+    for(const x of [...out]) add(x.replace(/\b(special|definitive|deluxe|complete|ultimate|enhanced|anniversary|legendary|goty|game of the year|director'?s cut|remastered|remake|edition|hd)\b/gi,"").replace(/\s+/g," "));
+    return out;
+  }
+  function fitNow(root){
+    root.querySelectorAll("[data-fit]").forEach(el=>{ const sp = el.firstElementChild; if(!sp || !el.clientWidth) return;
+      const names = el.dataset.alt ? JSON.parse(el.dataset.alt) : [sp.textContent];
+      el.style.fontSize = ""; const base = parseFloat(getComputedStyle(el).fontSize);
+      for(let i = 0; i < names.length; i++){
+        sp.textContent = names[i]; let fs = base, n = 0; el.style.fontSize = "";
+        while(sp.offsetWidth > el.clientWidth && n++ < 40){ fs *= .95; el.style.fontSize = fs+"px"; }
+        if(fs >= base*.66 || i === names.length-1) break;
+      } });
+  }
+  // блик и наклон за мышкой
+  function tilt(el, k=1){
+    el.addEventListener("pointermove", e=>{ const r = el.getBoundingClientRect(), x = (e.clientX-r.left)/r.width, y = (e.clientY-r.top)/r.height;
+      el.style.setProperty("--mx", (x*100)+"%"); el.style.setProperty("--my", (y*100)+"%");
+      el.style.transform = `rotateY(${(x-.5)*14*k}deg) rotateX(${(.5-y)*14*k}deg)${k<1?" translateY(-6px) scale(1.03)":""}`; });
+    el.addEventListener("pointerleave", ()=>{ el.style.transform = ""; });
+  }
+
+  /* ---------- альбом ---------- */
+  let flt = "*";
+  function list(){ return games().filter(g=>g.status==="done" && lib.cards && lib.cards[g.id]).map(g=>({g, c:lib.cards[g.id]})); }
+  function renderAlbum(){
+    const all = list(), cnt = r => all.filter(x=>x.c.rar===r).length;
+    $("#alCnt").textContent = `собрано ${all.length} ${plural(all.length)}`;
+    $("#alF").innerHTML = [["*","Все",all.length], ...ORDER.map(r=>[r, PAL[r].label[0]+PAL[r].label.slice(1).toLowerCase(), cnt(r)])]
+      .map(([k,l,n])=>`<button data-af="${k}" class="${flt===k?"on":""}">${l} <span style="opacity:.6">${n}</span></button>`).join("");
+    const show = all.filter(x=>flt==="*" || x.c.rar===flt).sort((a,b)=>a.c.no-b.c.no);
+    $("#alGrid").innerHTML = show.map(x=>cardHTML(x.g, x.c, {isNew: !x.c.seen})).join("")
+      || `<div class="al-empty">${all.length ? "Карточек этой редкости пока нет" : "Пройди игру — и здесь появится первая карточка.<br>Отметь игру статусом «✓ Пройдено»."}</div>`;
+    fit($("#alGrid")); $("#alGrid").querySelectorAll(".cd").forEach(el=>tilt(el, .6));
+  }
+  function openAlbum(){ sync() && persist(); renderAlbum(); $("#alBack").classList.add("show"); mark(); }
+  function mark(){ const b = $("#albumBtn"); if(b) b.classList.toggle("has", list().some(x=>!x.c.seen)); }
+
+  /* ---------- крупный просмотр ---------- */
+  let zoomId = null;
+  function zoom(id){
+    const g = games().find(x=>x.id===id), c = g && lib.cards[id]; if(!c) return; zoomId = id;
+    $("#czCard").innerHTML = cardHTML(g, c, {big:true}); const el = $("#czCard .cd"); fit($("#czCard")); tilt(el);
+    $("#czCap").innerHTML = `${esc(g.title)}<small>${PAL[c.rar].label[0]+PAL[c.rar].label.slice(1).toLowerCase()} · № ${c.no}${c.at?" · "+fmtDate(c.at):""}</small>`;
+    $("#czBtns").innerHTML = `<button class="btn" data-cz="art">🎨 Своя картинка</button>${c.art?`<button class="btn" data-cz="reset">↺ Картинка игры</button>`:""}<button class="btn" data-cz="game">Открыть игру</button><button class="btn primary" data-cz="close">Закрыть</button>`;
+    $("#czBack").classList.add("show");
+    if(!c.seen){ c.seen = true; c.up = false; persist(); mark(); }
+  }
+  async function setArt(file){
+    const c = lib.cards[zoomId]; if(!c || !file) return;
+    try{ const old = c.art; c.art = await uploadCover(file, "card-"+zoomId); if(old) await removeCoverFile(old); await persist(); zoom(zoomId); if($("#alBack").classList.contains("show")) renderAlbum(); toast("Картинка карточки обновлена"); }
+    catch(e){ toast("Не получилось: "+e.message, true); }
+  }
+
+  /* ---------- раскрытие новой карточки ---------- */
+  let revealing = false;
+  function busy(){ return revealing || document.querySelector(".back.show,.pp-back.show,.al-back.show,.cz-back.show,#launchFx.show"); }
+  function tryReveal(){
+    if(busy() || !lib || !lib.cards) return;
+    const x = list().find(x=>!x.c.seen); if(!x) return;
+    revealing = true; zoomId = x.g.id;
+    const P = PAL[x.c.rar];
+    $("#czCard").innerHTML = `<div class="cd-flip" id="czFlip" style="--cw:min(400px,42vh)"><div class="cd" style="--cw:min(400px,42vh)"><div class="cd-back"><div class="lg">ИГРОТЕКА</div><div class="gm">🃏</div><div class="hn">${x.c.up?"Улучшение!":"Новая карточка"}</div></div></div>
+      <div class="cd-face">${cardHTML(x.g, x.c, {big:true})}</div><div class="cd-burst" style="--bc:${P.acc}"></div></div>`;
+    fit($("#czCard"));
+    $("#czCap").innerHTML = `${x.c.up?"⬆ Карточка улучшилась":"🃏 Новая карточка"} за «${esc(x.g.title)}»<small>Нажми, чтобы открыть</small>`;
+    $("#czBtns").innerHTML = "";
+    $("#czBack").classList.add("show");
+    try{ SND.swoosh(); }catch(e){}
+    $("#czFlip").onclick = () => {
+      const f = $("#czFlip"); if(f.classList.contains("open")) return;
+      f.classList.add("open"); try{ SND.pull(); setTimeout(()=>{ SND.chime(); }, 450); }catch(e){}
+      x.c.seen = true; x.c.up = false; persist(); mark();
+      setTimeout(()=>{ $("#czCap").innerHTML = `${esc(x.g.title)}<small>${P.label[0]+P.label.slice(1).toLowerCase()} · № ${x.c.no}</small>`;
+        $("#czBtns").innerHTML = `<button class="btn" data-cz="album">🃏 В альбом</button><button class="btn primary" data-cz="close">Отлично!</button>`;
+        tilt($("#czFlip .cd-face .cd")); }, 900);
+    };
+  }
+  function closeZoom(){ $("#czBack").classList.remove("show"); $("#czCard").innerHTML = ""; revealing = false; zoomId = null; setTimeout(tryReveal, 600); }
+
+  /* ---------- подключение ---------- */
+  function init(){
+    const sb = $("#statsBtn"); if(sb && !$("#albumBtn")){ const b = document.createElement("div"); b.className = "g"; b.id = "albumBtn"; b.title = "Коллекционные карточки за пройденные игры";
+      b.innerHTML = `🃏 Альбом <span class="ndot">NEW</span>`; sb.parentNode.insertBefore(b, sb.nextSibling); b.onclick = openAlbum; }
+    $("#alX").onclick = () => $("#alBack").classList.remove("show");
+    $("#alSz").oninput = e => { $("#alGrid").style.setProperty("--cwA", e.target.value+"px"); $("#alGrid").querySelectorAll(".cd").forEach(c=>c.style.setProperty("--cw", e.target.value+"px"));
+      $("#alGrid").style.gridTemplateColumns = `repeat(auto-fill,minmax(${e.target.value}px,1fr))`; fit($("#alGrid")); };
+    $("#alF").onclick = e => { const b = e.target.closest("[data-af]"); if(b){ flt = b.dataset.af; renderAlbum(); } };
+    $("#alGrid").onclick = e => { const c = e.target.closest("[data-cid]"); if(c) zoom(c.dataset.cid); };
+    $("#czBack").addEventListener("click", e => {
+      const b = e.target.closest("[data-cz]");
+      if(!b){ if(e.target.id==="czBack" && !revealing) closeZoom(); return; }
+      const a = b.dataset.cz;
+      if(a==="close") closeZoom();
+      else if(a==="album"){ closeZoom(); openAlbum(); }
+      else if(a==="art") $("#czFile").click();
+      else if(a==="reset"){ const c = lib.cards[zoomId]; if(c && c.art){ removeCoverFile(c.art); delete c.art; persist().then(()=>{ zoom(zoomId); if($("#alBack").classList.contains("show")) renderAlbum(); }); } }
+      else if(a==="game"){ const g = games().find(x=>x.id===zoomId); closeZoom(); $("#alBack").classList.remove("show"); if(g) openEditor(g); }
+    });
+    $("#czFile").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; setArt(f); };
+    document.addEventListener("keydown", e => { if(e.key!=="Escape") return;
+      if($("#czBack").classList.contains("show")){ e.stopImmediatePropagation(); if(revealing && !$("#czFlip.open")) return; closeZoom(); }
+      else if($("#alBack").classList.contains("show")){ e.stopImmediatePropagation(); $("#alBack").classList.remove("show"); } }, true);
+    // после каждого сохранения — проверить, не пора ли выдать карточку
+    const _persist = persist;
+    persist = async function(){ const r = await _persist.apply(this, arguments); try{ if(sync()) await _persist(); mark(); setTimeout(tryReveal, 900); }catch(e){} return r; };
+    // первый запуск: дождаться загрузки списка
+    const wait = setInterval(()=>{ if(typeof store!=="undefined" && store && store.libs && lib && lib.games){ clearInterval(wait); if(sync()) _persist(); mark(); setTimeout(tryReveal, 2500); } }, 700);
+    setInterval(()=>{ if(lib && lib.cards) tryReveal(); }, 5000);
+  }
+  window.CARDS = {sync, rarOf, openAlbum, cardHTML, fit};
+  init();
+})();
+</script>

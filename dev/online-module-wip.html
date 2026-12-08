@@ -447,8 +447,11 @@ const NET = (() => {
 
   // засчитанные мне вызовы — для опыта в паспорте (хранятся в списке, работают и офлайн)
   async function recordCh(){
-    const have = new Set(lib.chDone||[]), add = inbox.filter(x=>x.type==="ch" && x.status==="confirmed" && !have.has(x.id)).map(x=>x.id);
-    if(!add.length) return; lib.chDone = [...have, ...add]; try{ await persist(); }catch(e){} schedShelf();
+    const have = new Set(lib.chDone||[]), conf = inbox.filter(x=>x.type==="ch" && x.status==="confirmed"), add = conf.filter(x=>!have.has(x.id));
+    lib.chInfo = lib.chInfo || {}; let ch = !!add.length;
+    for(const x of conf){ const k = norm(cleanT(x.game||"")); if(k && !lib.chInfo[k]){ lib.chInfo[k] = x.fromNick || "друга"; ch = true; } }   // для карточки «Вызов»
+    if(!ch) return; lib.chDone = [...have, ...add.map(x=>x.id)];
+    try{ await persist(); }catch(e){} schedShelf();
   }
   /* ---------- статус «в сети» и полка ---------- */
   function playingNow(){ try{ const g = lib.games.find(isNow); return g ? g.title : ""; }catch(e){ return ""; } }
