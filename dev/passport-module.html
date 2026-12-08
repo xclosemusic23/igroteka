@@ -1,0 +1,171 @@
+<!-- ===================== ИГРОВОЙ ПАСПОРТ (v17) ===================== -->
+<style>
+.pp-back{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:40;padding:24px}
+.pp-back.show{display:flex}
+.pp{width:min(860px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px #000a;position:relative}
+.pp-x{position:absolute;top:10px;right:10px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;width:40px;height:40px;border-radius:8px}
+.pp-x:hover{background:var(--panel2);color:var(--text)}
+.pp-head{display:flex;gap:18px;align-items:center;padding:24px 26px 20px;border-bottom:1px solid var(--line);
+  background:radial-gradient(120% 140% at 0% 0%,#3a2a12 0%,transparent 55%),linear-gradient(180deg,#1f232d,var(--panel))}
+.pp-av{width:86px;height:86px;border-radius:50%;background:#2a2f3a center 20%/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:36px;font-weight:800;color:#fff;border:3px solid var(--accent);box-shadow:0 0 0 4px #e8a3381f}
+.pp-nick{font-size:26px;font-weight:800;color:#fff;line-height:1.1}
+.pp-title{display:inline-flex;gap:6px;align-items:center;margin-top:6px;font-size:13px;font-weight:700;color:#1a1206;background:var(--accent);border-radius:12px;padding:2px 10px}
+.pp-lvl{margin-left:auto;text-align:center;flex:none}
+.pp-lvl b{display:block;font-size:40px;line-height:1;color:var(--accent);font-weight:900}
+.pp-lvl span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.pp-bar{height:8px;border-radius:5px;background:#ffffff14;overflow:hidden;margin-top:10px;width:min(360px,100%)}
+.pp-bar i{display:block;height:100%;background:linear-gradient(90deg,#c97a1c,var(--accent));border-radius:5px}
+.pp-xp{font-size:12px;color:var(--muted);margin-top:4px}
+.pp-body{padding:18px 26px 26px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pp-sec{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pp-sec.wide{grid-column:1/-1}
+.pp-sec h4{margin:0 0 10px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pp-tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.pp-tiles div{background:#ffffff08;border-radius:10px;padding:10px;text-align:center}
+.pp-tiles b{display:block;font-size:22px;color:#fff}
+.pp-tiles span{font-size:11.5px;color:var(--muted)}
+.pp-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}
+.pp-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-row .v{color:var(--muted);font-size:12.5px;flex:none}
+.pp-gb{flex:1;height:6px;border-radius:4px;background:#ffffff10;overflow:hidden;max-width:140px}
+.pp-gb i{display:block;height:100%;background:var(--accent)}
+.pp-cv{width:30px;height:42px;border-radius:4px;background:#2a2f3a center/cover;flex:none}
+.pp-xpl .pp-row .v{color:var(--accent);font-weight:700}
+.pp-rank .pp-row{padding:6px 8px;border-radius:8px}
+.pp-rank .pp-row.me{background:#e8a33814;outline:1px solid #e8a33855}
+.pp-rank .pl{width:22px;text-align:center;font-weight:800;color:var(--muted)}
+.pp-rank .pl.g1{color:#ffd166} .pp-rank .pl.g2{color:#cfd3db} .pp-rank .pl.g3{color:#d08b4f}
+.pp-rank .av2{width:28px;height:28px;border-radius:50%;background:#2a2f3a center 20%/cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff}
+.pp-rank .lv{font-weight:800;color:var(--accent);width:54px;text-align:right}
+.pp-empty{color:var(--muted);font-size:13px}
+.pp-titles{display:flex;flex-wrap:wrap;gap:6px}
+.pp-titles span{font-size:11.5px;padding:2px 9px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
+.pp-titles span.got{border-color:#e8a33888;color:var(--accent)}
+.pp-titles span.cur{background:var(--accent);color:#1a1206;border-color:var(--accent);font-weight:700}
+@media (max-width:720px){.pp-body{grid-template-columns:1fr}.pp-tiles{grid-template-columns:repeat(3,1fr)}}
+</style>
+<div class="pp-back" id="ppBack"><div class="pp" id="ppBox"></div></div>
+<script>
+"use strict";
+/* Игровой паспорт: уровень, звание, статистика, любимые игры, история прохождений, рейтинг среди друзей.
+   Открывается нажатием на ник (внизу слева или в панели «Друзья»). Свой паспорт работает и без интернета. */
+(() => {
+  const TITLES = [[1,"Новичок"],[5,"Игрок"],[10,"Геймер"],[15,"Любитель приключений"],[20,"Опытный геймер"],[30,"Ветеран"],
+    [40,"Мастер"],[55,"Чемпион"],[70,"Легенда"],[90,"Бессмертный"]];
+  const XP = {done:100, perHltb:10, doneCap:900, doneNoHltb:150, hour:5, ach:2, plat:300, ch:250};
+  // опыт для уровня n (накопительно): 0, 150, 420, 780…
+  const need = n => Math.round(150 * Math.pow(n-1, 1.45));
+  function levelOf(xp){ let n = 1; while(need(n+1) <= xp) n++; return n; }
+  const titleOf = lvl => { let t = TITLES[0][1]; for(const [l,n] of TITLES) if(lvl >= l) t = n; return t; };
+  const isPlat = g => g.ach && g.ach[1] >= 5 && g.ach[0] >= g.ach[1];
+  const plural = (n,a,b,c) => n%10===1&&n%100!==11 ? a : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? b : c;
+
+  // подсчёт по своему списку (lib)
+  function calc(L){
+    const gs = (L && L.games) || [];
+    const hrs = gs.reduce((s,g)=>s+H(g),0);
+    const done = gs.filter(g=>g.status==="done");
+    const achGot = gs.reduce((s,g)=>s+(g.ach ? g.ach[0] : (g.achGot||0)),0);
+    const plat = gs.filter(isPlat).length;
+    const ch = ((L && L.chDone) || []).length;
+    const xDone = done.reduce((s,g)=>s+(g.hltb ? Math.min(XP.doneCap, XP.done + XP.perHltb*g.hltb) : XP.doneNoHltb),0);
+    const parts = {done:Math.round(xDone), hours:Math.round(hrs*XP.hour), ach:achGot*XP.ach + plat*XP.plat, ch:ch*XP.ch};
+    const xp = parts.done + parts.hours + parts.ach + parts.ch, lvl = levelOf(xp);
+    return {xp, lvl, title:titleOf(lvl), parts, games:gs.length, done:done.length, h:Math.round(hrs), achGot, plat, ch};
+  }
+  window.passCalc = L => { const c = calc(L); return {xp:c.xp, lvl:c.lvl, done:c.done, h:c.h, ach:c.achGot, plat:c.plat, ch:c.ch, n:c.games}; };
+
+  // общий вид игр: свои (lib) и друга (полка) приводятся к {t,s,r,g,h,f,c}
+  const mine = () => lib.games.map(g=>({t:g.title, s:g.status, r:+g.rating||0, g:g.genre||"", h:H(g), f:g.finished||"", c:(coverList(g)||[])[0]||""}));
+
+  function genresHTML(gs){
+    const m = new Map();
+    for(const g of gs){ if(!g.g) continue; const x = m.get(g.g) || {n:0,h:0}; x.n++; x.h += g.h||0; m.set(g.g, x); }
+    const top = [...m.entries()].sort((a,b)=>b[1].n-a[1].n || b[1].h-a[1].h).slice(0,5), mx = top.length ? top[0][1].n : 1;
+    return top.length ? top.map(([k,v])=>`<div class="pp-row"><span class="n">${esc(k)}</span><span class="pp-gb"><i style="width:${Math.round(v.n*100/mx)}%"></i></span><span class="v">${v.n} · ${fmtH(v.h)}</span></div>`).join("")
+      : `<div class="pp-empty">Пока пусто</div>`;
+  }
+  const cv = c => `<span class="pp-cv" style="${c?`background-image:url('${esc(String(c).replace(/'/g,"%27"))}')`:""}"></span>`;
+  function favHTML(gs){
+    const top = gs.filter(g=>g.r>0 || g.h>0).sort((a,b)=>b.r-a.r || b.h-a.h).slice(0,5);
+    return top.length ? top.map(g=>`<div class="pp-row">${cv(g.c)}<span class="n">${esc(g.t)}</span><span class="v">${g.r?"★ "+g.r+" · ":""}${g.h?fmtH(g.h):""}</span></div>`).join("")
+      : `<div class="pp-empty">Поставь оценки играм — здесь появятся любимые</div>`;
+  }
+  function histHTML(gs){
+    const top = gs.filter(g=>g.s==="done" && g.f).sort((a,b)=>b.f.localeCompare(a.f)).slice(0,8);
+    return top.length ? top.map(g=>`<div class="pp-row">${cv(g.c)}<span class="n">${esc(g.t)}</span><span class="v">${fmtD(g.f)}</span></div>`).join("")
+      : `<div class="pp-empty">Пройденные игры с датой появятся здесь</div>`;
+  }
+  function titlesHTML(lvl){
+    const cur = titleOf(lvl);
+    return `<div class="pp-titles">${TITLES.map(([l,n])=>`<span class="${n===cur?"cur":lvl>=l?"got":""}" title="с ${l} уровня">${n} · ${l}</span>`).join("")}</div>`;
+  }
+  function headHTML(p){
+    const lo = need(p.lvl), hi = need(p.lvl+1), pct = Math.max(2, Math.min(100, Math.round((p.xp-lo)*100/Math.max(1,hi-lo))));
+    const av = p.av ? `style="background-image:url('${esc(p.av)}')"` : "";
+    return `<div class="pp-head"><div class="pp-av" ${av}>${p.av?"":esc((p.nick||"?")[0].toUpperCase())}</div>
+      <div style="min-width:0;flex:1"><div class="pp-nick">${esc(p.nick||"Игрок")}</div><div class="pp-title">🎖 ${esc(titleOf(p.lvl))}</div>
+        <div class="pp-bar"><i style="width:${pct}%"></i></div><div class="pp-xp">${p.xp.toLocaleString("ru")} опыта · до ${p.lvl+1} уровня ещё ${(hi-p.xp).toLocaleString("ru")}</div></div>
+      <div class="pp-lvl"><b>${p.lvl}</b><span>уровень</span></div></div>`;
+  }
+  function tilesHTML(p){
+    return `<div class="pp-tiles"><div><b>${p.n}</b><span>игр в списке</span></div><div><b>${p.done}</b><span>пройдено</span></div>
+      <div><b>${(p.h||0).toLocaleString("ru")}</b><span>часов</span></div><div><b>${p.ach||0}</b><span>достижений</span></div><div><b>${p.plat||0}</b><span>${plural(p.plat||0,"платина","платины","платин")}</span></div></div>`;
+  }
+  async function rankHTML(meUid){
+    const N = window.NETP; if(!N || !N.me()) return `<div class="pp-empty">Войди в сеть — здесь появится таблица уровней среди друзей.</div>`;
+    const m = N.me(), rows = [{uid:m.uid, nick:m.nick, av:m.av, p:passCalc(lib)}];
+    for(const f of N.friends()){ const sh = await N.shelf(f.uid); rows.push({uid:f.uid, nick:f.nick, av:f.av, p: sh && sh.pass ? sh.pass : null}); }
+    rows.sort((a,b)=>(b.p?b.p.xp:-1)-(a.p?a.p.xp:-1));
+    if(rows.length < 2) return `<div class="pp-empty">Добавь друзей — и сравнивайте уровни.</div>`;
+    return rows.map((r,i)=>`<div class="pp-row ${r.uid===meUid?"me":""}" ${r.uid!==m.uid?`data-pp="${r.uid}" style="cursor:pointer"`:""}><span class="pl ${r.p?"g"+(i+1):""}">${r.p?i+1:"—"}</span>
+      <span class="av2" style="${r.av?`background-image:url('${esc(r.av)}')`:""}">${r.av?"":esc((r.nick||"?")[0].toUpperCase())}</span>
+      <span class="n">${esc(r.nick)}${r.uid===m.uid?" (ты)":""}<br><small style="color:var(--muted)">${r.p?`${esc(titleOf(r.p.lvl))} · пройдено ${r.p.done} · ${r.p.h} ч`:"ещё не обновил Игротеку"}</small></span>
+      <span class="lv">${r.p?"ур. "+r.p.lvl:""}</span></div>`).join("");
+  }
+
+  async function open(uid){
+    const N = window.NETP, m = N && N.me();
+    let p, gs, xpl = "";
+    if(!uid || (m && uid===m.uid)){
+      const c = calc(lib), prof = (typeof profiles!=="undefined" && profiles.find(x=>x.id===cur)) || {};
+      p = {nick: m ? m.nick : (prof.name || "Игрок"), av: m ? m.av : "", xp:c.xp, lvl:c.lvl, n:c.games, done:c.done, h:c.h, ach:c.achGot, plat:c.plat, ch:c.ch};
+      gs = mine(); uid = m ? m.uid : "";
+      xpl = `<div class="pp-sec pp-xpl"><h4>Откуда опыт</h4>
+        <div class="pp-row"><span class="n">🏁 Прохождения (${c.done}) — длинные игры дают больше</span><span class="v">${c.parts.done.toLocaleString("ru")}</span></div>
+        <div class="pp-row"><span class="n">⏱ Часы в играх (${c.h} ч × ${XP.hour})</span><span class="v">${c.parts.hours.toLocaleString("ru")}</span></div>
+        <div class="pp-row"><span class="n">🏆 Достижения (${c.achGot}) и платины (${c.plat})</span><span class="v">${c.parts.ach.toLocaleString("ru")}</span></div>
+        <div class="pp-row"><span class="n">🎯 Выполненные вызовы (${c.ch})</span><span class="v">${c.parts.ch.toLocaleString("ru")}</span></div></div>`;
+    } else {
+      const f = N.friends().find(x=>x.uid===uid); if(!f) return;
+      const sh = await N.shelf(uid);
+      if(!sh || !sh.games){ toast("Паспорт друга появится, когда он откроет полку", true); return; }
+      gs = sh.games.map(g=>({t:g.t, s:g.s, r:g.r||0, g:g.g||"", h:g.h||0, f:g.f||"", c:g.c||""}));
+      const q = sh.pass || {};
+      p = {nick:f.nick, av:f.av, xp:q.xp||0, lvl:q.lvl||1, n:gs.length, done:gs.filter(g=>g.s==="done").length, h:Math.round(gs.reduce((s,g)=>s+g.h,0)),
+        ach: q.ach||0, plat: q.plat||0};
+      if(!sh.pass) xpl = `<div class="pp-sec"><h4>Уровень</h4><div class="pp-empty">${esc(f.nick)} ещё не обновил Игротеку до v17 — уровень появится после обновления.</div></div>`;
+    }
+    $("#ppBox").innerHTML = `<button class="pp-x" id="ppX" title="Закрыть (Esc)">✕</button>${headHTML(p)}
+      <div class="pp-body">
+        <div class="pp-sec wide">${tilesHTML(p)}</div>
+        <div class="pp-sec"><h4>Любимые жанры</h4>${genresHTML(gs)}</div>
+        <div class="pp-sec"><h4>Любимые игры</h4>${favHTML(gs)}</div>
+        <div class="pp-sec"><h4>Последние прохождения</h4>${histHTML(gs)}</div>
+        ${xpl || `<div class="pp-sec"><h4>Звания</h4>${titlesHTML(p.lvl)}</div>`}
+        ${xpl ? `<div class="pp-sec wide"><h4>Звания</h4>${titlesHTML(p.lvl)}</div>` : ""}
+        <div class="pp-sec wide pp-rank"><h4>Рейтинг среди друзей</h4><div id="ppRank"><div class="pp-empty">Загружаю…</div></div></div>
+      </div>`;
+    $("#ppBack").classList.add("show");
+    $("#ppRank").innerHTML = await rankHTML(uid);
+  }
+  const close = () => $("#ppBack").classList.remove("show");
+  $("#ppBack").addEventListener("click", e => {
+    if(e.target.id==="ppBack" || e.target.id==="ppX") return close();
+    const r = e.target.closest("[data-pp]"); if(r) open(r.dataset.pp);
+  });
+  document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#ppBack").classList.contains("show")){ e.stopImmediatePropagation(); close(); } }, true);
+  window.openPassport = open;
+})();
+</script>
