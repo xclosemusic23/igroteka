@@ -43,6 +43,7 @@ aside h4{margin:12px 10px 6px;font-size:11px;text-transform:uppercase;letter-spa
 .g span{color:var(--muted);font-size:12px}
 .stats{margin:16px 10px 4px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:13px}
 .stats b{font-size:22px;color:var(--accent);display:block}
+.stats .st-l{font-style:normal}
 .stats div{display:flex;justify-content:space-between;color:var(--muted);margin-top:3px}
 main{overflow:auto;padding:18px 22px 40px}
 .toolbar{display:flex;align-items:center;gap:12px;margin-bottom:14px;color:var(--muted)}
@@ -730,7 +731,7 @@ textarea{resize:vertical;min-height:110px}
 "use strict";
 /* ---------- настройки вида и звуков: хранятся в data/prefs.json, чтобы не сбрасывались ---------- */
 (function(){
-  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores"], T = "__IGROTEKA_TOKEN__";
+  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores","igroteka.skin"], T = "__IGROTEKA_TOKEN__";
   if(T.startsWith("__")) return;
   let P = null; try{ P = __IGROTEKA_PREFS__; }catch(e){}
   const send = ()=>{ const o={}; for(const k of K){ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }
@@ -1101,7 +1102,7 @@ function render(){
   $("#genres").innerHTML = `<div class="g ${ui.genre==="*"&&!ui.list&&ui.view!=="stats"?"on":""}" data-g="*">Все игры <span>${total}</span></div>` +
     genres.map(g=>`<div class="g ${ui.genre===g&&!ui.list&&ui.view!=="stats"?"on":""}" data-g="${esc(g)}">${esc(g)} <span>${cnt(g)}</span></div>`).join("");
   const by = k => lib.games.filter(g=>g.status===k).length;
-  $("#stats").innerHTML = `<b>${by("done")}</b>пройдено игр
+  $("#stats").innerHTML = `<b>${by("done")}</b><em class="st-l">пройдено игр</em>
     <div><span>Играю сейчас</span><span>${by("playing")}</span></div>
     <div><span>Не пройдено</span><span>${by("notdone")}</span></div>
     ${by("unstarted")?`<div><span>Не начато</span><span>${by("unstarted")}</span></div>`:""}

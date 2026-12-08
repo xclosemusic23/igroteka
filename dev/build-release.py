@@ -11,7 +11,7 @@ import base64
 cm=open(d+'cards-module.html',encoding='utf-8').read()
 fr={k:'data:image/webp;base64,'+base64.b64encode(open(d+'cards/frame-'+k+'.webp','rb').read()).decode() for k in ['common','rare','epic','plat','ch']}
 cm=cm.replace('__CARD_FRAMES__',json.dumps(fr)).replace('__CARD_FONT__',base64.b64encode(open(d+'cards/montserrat-italic.woff','rb').read()).decode())
-pp=pp+'\n'+cm
+pp=pp+'\n'+cm+'\n'+open(d+'skins-module.html',encoding='utf-8').read()
 i=out.rindex('</body>'); out=out[:i]+news+'\n'+pp+'\n'+out[i:]
 open(f'/tmp/rel/index-v{ver}.html','w',encoding='utf-8').write(out)
 for i,x in enumerate(re.findall(r'<script>(.*?)</script>',out,re.S)): open(f'/tmp/b{i}.js','w').write(x)
