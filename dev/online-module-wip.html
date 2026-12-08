@@ -178,8 +178,8 @@ const NET = (() => {
   let reqIn = [], reqOut = [], inbox = [], outbox = [];
   let unsubs = [], hb = null, shelfT = null, lastPlaying = undefined, seen = null;
   let view = {tab:"friends", friend:null, form:null};
-  const S = {done:"Пройдено", playing:"Играю", notdone:"Не пройдено", dropped:"Брошено", wish:"Хочу пройти"};
-  const SC = {done:"var(--done)", playing:"var(--playing)", notdone:"var(--notdone)", dropped:"var(--dropped)", wish:"var(--wish)"};
+  const S = {done:"Пройдено", playing:"Играю", notdone:"Не пройдено", unstarted:"Не начато", dropped:"Брошено", wish:"Хочу пройти"};
+  const SC = {done:"var(--done)", playing:"var(--playing)", notdone:"var(--notdone)", unstarted:"var(--unstarted)", dropped:"var(--dropped)", wish:"var(--wish)"};
   const E = s => esc(s);
 
   /* ---------- загрузка Firebase (только по требованию) ---------- */
@@ -469,8 +469,35 @@ const NET = (() => {
     if(!me || !myUser || !F) return;
     const games = lib.games.map(g => { const o = {t:g.title, s:g.status, r:g.rating||0, g:g.genre||"", h:Math.round(H(g)*10)/10, c:coverOf(g), f:g.finished||""};
       if(g.started) o.st = g.started; if(g.comment) o.m = String(g.comment).slice(0,400); if(g.ach && g.ach[1]) o.a = [g.ach[0], g.ach[1]];
-      if(g.series) o.ser = g.series; if(g.status!=="done" && g.progress) o.p = +g.progress||0; return o; });
+      if(g.series) o.ser = g.series; if(g.status!=="done" && g.progress) o.p = +g.progress||0;
+      if(!o.c && g.coverFile) o.th = g.id;   // своя обложка (файл) — маленькая копия лежит в thumbs/{uid}/c/{id}
+      return o; });
     F.setDoc(d("shelves", me.uid), {games, n:games.length, updated: F.serverTimestamp()}).catch(e=>console.warn("shelf", e));
+    syncThumbs();
+  }
+  /* ---------- маленькие копии своих обложек для полки друга (v16.2) ---------- */
+  const K_TH = "igroteka.thumbs";
+  let thBusy = false, thWarned = false;
+  function makeThumb(src){ return new Promise(res=>{ const im = new Image();
+    im.onload = ()=>{ try{ const W=160, Hh=240, c=document.createElement("canvas"); c.width=W; c.height=Hh; const x=c.getContext("2d");
+      const k = Math.max(W/im.naturalWidth, Hh/im.naturalHeight), w=im.naturalWidth*k, h=im.naturalHeight*k; x.drawImage(im,(W-w)/2,(Hh-h)/2,w,h);
+      let q=.74, u=c.toDataURL("image/jpeg",q); while(u.length>40000 && q>.35){ q-=.1; u=c.toDataURL("image/jpeg",q); } res(u); }catch(e){ res(""); } };
+    im.onerror = ()=>res(""); im.src = src; }); }
+  async function syncThumbs(){
+    if(thBusy || !me || !F) return; thBusy = true;
+    try{
+      let sent = {}; try{ sent = JSON.parse(localStorage.getItem(K_TH)||"{}"); }catch(e){}
+      if(sent.uid !== me.uid) sent = {uid: me.uid, m: {}};
+      const want = new Map(lib.games.filter(g=>g.coverFile && !coverOf(g)).map(g=>[g.id, g.coverFile]));
+      const save = ()=>{ try{ localStorage.setItem(K_TH, JSON.stringify(sent)); }catch(e){} };
+      for(const [id, file] of want){
+        if(sent.m[id] === file) continue;
+        const u = await makeThumb(file); if(!u) continue;
+        try{ await F.setDoc(d("thumbs", me.uid, "c", id), {d: u}); sent.m[id] = file; save(); }
+        catch(e){ if(e && e.code==="permission-denied"){ if(!thWarned){ thWarned = true; console.warn("thumbs: нужно правило Firestore для thumbs"); } break; } }
+      }
+      for(const id of Object.keys(sent.m)) if(!want.has(id)){ try{ await F.deleteDoc(d("thumbs", me.uid, "c", id)); }catch(e){} delete sent.m[id]; save(); }
+    } finally { thBusy = false; }
   }
   function schedShelf(){ clearTimeout(shelfT); shelfT = setTimeout(pushShelf, 20000); }
 
@@ -628,7 +655,7 @@ const NET = (() => {
   function leaveFriend(){ if(!NET_fview) return; NET_fview = null; view.friend = null; view.form = null; if($("#frBack").classList.contains("show")) renderFr(); }
   const K_FVM = "igroteka.fvmode", K_FVS = "igroteka.fvsort";
   function friendSorted(gs){
-    const srt = getS(K_FVS,"st"), order = {playing:0, done:1, notdone:2, wish:3, dropped:4};
+    const srt = getS(K_FVS,"st"), order = {playing:0, done:1, notdone:2, unstarted:3, wish:4, dropped:5};
     const az = (a,b) => String(a.t).localeCompare(String(b.t),"ru");
     if(srt==="az") return [...gs].sort(az);
     if(srt==="r") return [...gs].sort((a,b)=>(b.r||0)-(a.r||0) || az(a,b));
@@ -767,6 +794,12 @@ const NET = (() => {
   async function loadShelf(uid){
     try{ const s = await F.getDoc(d("shelves", uid)); shelfCache[uid] = s.exists() ? s.data() : false; }
     catch(e){ shelfCache[uid] = {err: errText(e)}; }
+    // маленькие копии обложек друга (если у него есть свои картинки)
+    const sh = shelfCache[uid];
+    if(sh && sh.games && sh.games.some(g=>g.th && !g.c)){
+      try{ const q = await F.getDocs(F.collection(db, "thumbs", uid, "c")); const m = {}; q.forEach(x=>{ m[x.id] = x.data().d; });
+        for(const g of sh.games) if(g.th && !g.c && m[g.th]) g.c = m[g.th]; }catch(e){}
+    }
     if(NET_fview===uid) render();
   }
 

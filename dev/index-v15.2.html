@@ -9,7 +9,7 @@
 :root{
   --bg:#0f1115; --panel:#161920; --panel2:#1d2129; --line:#2a2f3a;
   --text:#e7e9ee; --muted:#8a91a0; --accent:#f0a442; --accent2:#ffbf6b;
-  --done:#4cc38a; --wish:#c79bff; --playing:#5aa9ff; --dropped:#ef5b5b; --notdone:#a0a6b4;
+  --done:#4cc38a; --wish:#c79bff; --playing:#5aa9ff; --dropped:#ef5b5b; --notdone:#a0a6b4; --unstarted:#5fc4bd;
   --card:170px;
 }
 *{box-sizing:border-box}
@@ -87,7 +87,13 @@ aside h4 .h4b:hover{color:var(--accent)}
 .ph::before{content:"";position:absolute;inset:10px;border:1px solid #ffffff22;border-radius:5px}
 .badge{position:absolute;top:7px;right:7px;font-size:11px;font-weight:600;padding:3px 7px;border-radius:12px;
   background:#000b;backdrop-filter:blur(4px);display:flex;gap:4px;align-items:center}
-.badge.wish{color:var(--wish)} .badge.done{color:var(--done)} .badge.playing{color:var(--playing)} .badge.dropped{color:var(--dropped)} .badge.notdone{color:var(--notdone)}
+.badge.wish{color:var(--wish)} .badge.done{color:var(--done)} .badge.playing{color:var(--playing)} .badge.dropped{color:var(--dropped)} .badge.notdone{color:var(--notdone)} .badge.unstarted{color:var(--unstarted)}
+.impsrc{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12px;color:var(--muted);padding:2px 0 10px}
+.impsrc span{color:var(--text,#e8e8ea);font-weight:600} .impsrc label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.impsrc input{accent-color:var(--accent)}
+.duplist{max-height:46vh;overflow:auto;margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.dup{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.04);cursor:pointer}
+.dup input{accent-color:var(--accent);margin-top:3px} .dup small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .hover{position:absolute;inset:0;background:rgba(10,11,14,.94);
   opacity:0;transition:opacity .18s;padding:12px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .card:hover .hover,.card:focus .hover{opacity:1}
@@ -229,7 +235,7 @@ textarea{resize:vertical;min-height:110px}
 .seg button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 6px;cursor:pointer;color:var(--muted);font-size:13px}
 .seg button.on{color:#fff;border-color:currentColor}
 .seg button[data-s=wish].on{color:var(--wish)} .seg button[data-s=done].on{color:var(--done)} .seg button[data-s=playing].on{color:var(--playing)}
-.seg button[data-s=dropped].on{color:var(--dropped)} .seg button[data-s=notdone].on{color:var(--notdone)}
+.seg button[data-s=dropped].on{color:var(--dropped)} .seg button[data-s=notdone].on{color:var(--notdone)} .seg button[data-s=unstarted].on{color:var(--unstarted)}
 .prog{display:flex;gap:10px;align-items:center;margin-top:5px}
 .prog input{flex:1;accent-color:var(--accent)}
 .prog b{width:42px;text-align:right;color:var(--text)}
@@ -526,6 +532,7 @@ textarea{resize:vertical;min-height:110px}
     <h4>Компьютер</h4>
     <div class="g" id="scanBtn" title="Найти игры на ПК и обновить часы и достижения">🔄 Обновить с ПК</div>
     <div class="g" id="pcBtn" title="Добавить игры, найденные на этом ПК">Игры с этого ПК</div>
+    <div class="g" id="dupBtn" title="Одна игра записана несколько раз (Steam, Epic…) — объединить" style="display:none">🧩 Дубли <span id="dupN"></span></div>
     <div class="g" id="keyBtn" title="Ключ Steam для достижений">🔑 Steam-ключ</div>
     <div class="g" id="raBtn" title="Достижения из эмуляторов (DuckStation, PCSX2, RetroArch…)">🎮 RetroAchievements</div>
     <h4>Резервная копия</h4>
@@ -589,6 +596,7 @@ textarea{resize:vertical;min-height:110px}
             <button data-s="done">✓ Пройдено</button>
             <button data-s="playing">▶ Играю</button>
             <button data-s="notdone">◔ Не пройдено</button>
+            <button data-s="unstarted">○ Не начато</button>
             <button data-s="dropped">✕ Брошено</button>
             <button data-s="wish">☆ Хочу пройти</button>
           </div>
@@ -661,8 +669,9 @@ textarea{resize:vertical;min-height:110px}
       <label><input type="checkbox" id="impAll" checked style="accent-color:var(--accent)"> выбрать все</label>
       <div class="spacer" style="flex:1"></div>
       Статус для добавленных
-      <select id="impStatus"><option value="notdone">Не пройдено</option><option value="wish">Хочу пройти</option><option value="playing">Играю</option><option value="done">Пройдено</option><option value="dropped">Брошено</option></select>
+      <select id="impStatus"><option value="notdone">Не пройдено</option><option value="unstarted">Не начато</option><option value="wish">Хочу пройти</option><option value="playing">Играю</option><option value="done">Пройдено</option><option value="dropped">Брошено</option></select>
     </div>
+    <div class="impsrc" id="impSrc"></div>
     <div class="list" id="impList"></div>
     <div class="mfoot"><span id="impInfo" style="color:var(--muted);font-size:12px;align-self:center"></span><div class="spacer" style="flex:1"></div>
       <button class="btn" id="impNo">Не сейчас</button><button class="btn primary" id="impYes">Добавить</button></div>
@@ -721,7 +730,7 @@ textarea{resize:vertical;min-height:110px}
 "use strict";
 /* ---------- настройки вида и звуков: хранятся в data/prefs.json, чтобы не сбрасывались ---------- */
 (function(){
-  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver"], T = "__IGROTEKA_TOKEN__";
+  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores"], T = "__IGROTEKA_TOKEN__";
   if(T.startsWith("__")) return;
   let P = null; try{ P = __IGROTEKA_PREFS__; }catch(e){}
   const send = ()=>{ const o={}; for(const k of K){ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }
@@ -739,6 +748,7 @@ const STATUS = {
   done:    {label:"Пройдено",     icon:"✓"},
   playing: {label:"Играю",        icon:"▶"},
   notdone: {label:"Не пройдено",  icon:"◔"},
+  unstarted:{label:"Не начато",   icon:"○"},
   dropped: {label:"Брошено",      icon:"✕"},
   wish:    {label:"Хочу пройти",  icon:"☆"},
 };
@@ -1054,8 +1064,8 @@ function filtered(){
 }
 function cardHTML(g){
   const s = STATUS[g.status]||STATUS.done, list = coverList(g), h = hue(g.title);
-  const prog = g.status!=="done" && g.status!=="wish" ? `<div class="bar"><i style="width:${+g.progress||0}%"></i></div>` : "";
-  const pct = g.status!=="done" && g.status!=="wish" && (+g.progress||0)>0 ? ` · ${+g.progress}%` : "";
+  const prog = g.status!=="done" && g.status!=="wish" && g.status!=="unstarted" ? `<div class="bar"><i style="width:${+g.progress||0}%"></i></div>` : "";
+  const pct = g.status!=="done" && g.status!=="wish" && g.status!=="unstarted" && (+g.progress||0)>0 ? ` · ${+g.progress}%` : "";
   const img = list.length ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(list[0])}" data-rest="${esc(list.slice(1).join("\n"))}" alt="" onerror="nextCover(this)">` : "";
   const np = isNow(g), ns = np && isStarting(g);
   return `<div class="card${np?" nowplay":""}${ns?" starting":""}" tabindex="0" data-id="${g.id}">
@@ -1095,11 +1105,13 @@ function render(){
   $("#stats").innerHTML = `<b>${by("done")}</b>пройдено игр
     <div><span>Играю сейчас</span><span>${by("playing")}</span></div>
     <div><span>Не пройдено</span><span>${by("notdone")}</span></div>
+    ${by("unstarted")?`<div><span>Не начато</span><span>${by("unstarted")}</span></div>`:""}
     <div><span>Брошено</span><span>${by("dropped")}</span></div>
     <div><span>Хочу пройти</span><span>${by("wish")}</span></div>
     <div><span>Всего в списке</span><span>${lib.games.length}</span></div>
     ${lib.games.some(g=>H(g)) ? `<div><span>Наиграно всего</span><span>${fmtH(lib.games.reduce((s,g)=>s+H(g),0))}</span></div>` : ""}`;
   $("#statsBtn").classList.toggle("on", ui.view==="stats");
+  { const dn = dupGroups().length; $("#dupBtn").style.display = dn ? "" : "none"; $("#dupN").textContent = dn; }
   $("#toolbar").style.display = ui.view==="stats" ? "none" : "";
   $("#awardsBtn").classList.toggle("on", ui.view==="awards");
   $("#catBtn").classList.toggle("on", ui.view==="catalog");
@@ -1546,7 +1558,7 @@ function closeEditor(){ $("#editBack").classList.remove("show"); editing=null; p
 function setStatus(s){
   $("#fStatus").dataset.v=s;
   document.querySelectorAll("#fStatus button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
-  $("#progWrap").style.display = (s==="done"||s==="wish") ? "none" : "";
+  $("#progWrap").style.display = (s==="done"||s==="wish"||s==="unstarted") ? "none" : "";
   if(s==="done") $("#fProg").value=100; else if(+$("#fProg").value===100) $("#fProg").value=50;
   $("#fProgV").textContent=$("#fProg").value+"%";
 }
@@ -1604,7 +1616,7 @@ async function saveEditor(){
       if(g.status==="done" && !g.finished) g.finished = today();
       if(g.status==="playing" && !g.started) g.started = today();
     }
-    g.progress = g.status==="done" ? 100 : g.status==="wish" ? 0 : +$("#fProg").value;
+    g.progress = g.status==="done" ? 100 : (g.status==="wish"||g.status==="unstarted") ? 0 : +$("#fProg").value;
     g.comment=$("#fComment").value.trim(); g.updated=new Date().toISOString();
     g.stopNote=$("#fStopNote").value.trim(); g.series=$("#fSeries").value.trim().replace(/\s+/g," "); g.seriesNo=$("#fSeriesNo").value.trim();
     if(g.status==="done") g.stopNote="";
@@ -1660,12 +1672,13 @@ function syncStats(){
   for(const p of (PC.games||[])) if(p.ra){ const g = lib.games.find(g=>g.raId===p.ra || (!g.raId && norm(g.title)===norm(p.name))); if(g) g.raId = p.ra; }
   for(const p of (PC.games||[])) if(p.statKey){ const g = lib.games.find(g=>g.statKey===p.statKey || (!g.statKey && norm(g.title).startsWith(norm(p.name)))); if(g){ g.statKey=p.statKey; if(p.launch && !g.launch) g.launch=p.launch; } }
   for(const g of lib.games){ const st = PC.stats[g.statKey || (g.raId ? "ra:"+g.raId : appidOf(g))]; if(st) applyStat(g, st); }
+  for(const g of lib.games) if(g.status==="unstarted" && (g.hours||0)>0){ g.status="playing"; if(!g.started) g.started=today(); }
   lib.statsScanned = PC.scanned; return true;
 }
 let PT = {}; const nowPlaying = new Set(), nowStarting = new Set();
 const isNow = g => nowPlaying.has(cur+":"+g.id), isStarting = g => nowStarting.has(cur+":"+g.id);
 const trackedH = g => { const r = PT[cur+":"+g.id]; return r ? r.m/60 : 0; };
-const H = g => (g.hours||0) + trackedH(g);
+const H = g => (g.hours||0) + (g.hoursX||0) + trackedH(g);
 const lastOf = g => { const a = g.steamLast||"", r = PT[cur+":"+g.id], b = r ? r.last : ""; return a > b ? a : b; };
 async function loadPT(){ try{ PT = (await api("/api/playtime")) || {}; }catch(e){ PT = {}; } }
 const fmtH = h => h>=10 ? Math.round(h)+" ч" : (Math.round(h*10)/10).toString().replace(".",",")+" ч";
@@ -1699,14 +1712,92 @@ function alreadyHave(pg){
   return lib.games.some(g => (pg.steam && g.steam===pg.steam) || g.pcKey===pg.key ||
     (g.coverUrl && pg.steam && g.coverUrl.includes("/apps/"+pg.steam+"/")) || norm(g.title)===norm(pg.name));
 }
-let impRows=[];
+let impRows=[], impOnlyNew=false;
+/* ---------- источники игр (v16.2): по умолчанию только Steam, остальное — галочками ---------- */
+const SRC_DEF = {steam:true, desktop:false, epic:false, other:false};
+const SRC_NAMES = [["steam","Steam"],["desktop","Рабочий стол и папки Games"],["epic","Epic Games"],["other","GOG, Ubisoft, EA, Xbox и др."]];
+function srcCfg(){ let o={}; try{ o=JSON.parse(localStorage.getItem("igroteka.stores")||"{}"); }catch(e){} return Object.assign({}, SRC_DEF, o); }
+function srcOf(p){ const k=String(p.key||""), w=String(p.source||"");
+  if(k.startsWith("steam:")) return "steam"; if(k.startsWith("epic:")) return "epic";
+  if(k.startsWith("ra:")||k.startsWith("port:")) return "always";
+  if(k.startsWith("pc:") && /^(Рабочий стол|Папка )/.test(w)) return "desktop";
+  return "other"; }
+// игры с ПК с учётом галочек; одна и та же игра из разных магазинов — один раз, Steam главнее
+function pcVisible(){
+  if(!PC || !PC.games) return [];
+  const cfg = srcCfg(), steamN = new Set(PC.games.filter(p=>srcOf(p)==="steam").map(p=>norm(cleanT(p.name))));
+  return PC.games.filter(p=>{ const s=srcOf(p); if(s!=="always" && !cfg[s]) return false;
+    if(s!=="steam" && cfg.steam && steamN.has(norm(cleanT(p.name)))) return false; return true; });
+}
+function renderSrc(){
+  const cfg = srcCfg(), el = $("#impSrc"); if(!el) return;
+  el.innerHTML = `<span>Искать в:</span>` + SRC_NAMES.map(([k,n])=>`<label><input type="checkbox" data-src="${k}" ${cfg[k]?"checked":""}> ${n}</label>`).join("");
+}
+// купленные в Steam, но ни разу не запущенные — сразу в список со статусом «Не начато»
+async function autoUnstarted(){
+  if(!PC || !PC.games || !srcCfg().steam) return 0;
+  const seen = new Set(lib.pcSeen||[]); let n=0, order=Math.max(0,...lib.games.map(x=>x.order||0));
+  for(const p of pcVisible()){
+    if(!p.unplayed || !p.steam || seen.has(p.key) || alreadyHave(p)) continue;
+    const g = {id:"g"+Date.now().toString(36)+"u"+n, title:p.name, genre:guessGenre(p.genres), status:"unstarted", progress:0, comment:"",
+      order:++order, added:today(), updated:new Date().toISOString(), pcKey:p.key, appid:p.steam};
+    if(p.coverUrl) g.coverUrl=p.coverUrl; else g.steam=p.steam;
+    if(p.launch) g.launch=p.launch;
+    lib.games.push(g); seen.add(p.key); n++;
+  }
+  if(n){ lib.pcSeen=[...seen]; await persist(); render(); toast(`Из Steam добавлено ${n} ${n%10===1&&n%100!==11?"игра":[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?"игры":"игр"} со статусом «Не начато»`); }
+  return n;
+}
+/* ---------- дубли в списке (v16.2): одна игра из разных магазинов ---------- */
+function dupGroups(){
+  const m = new Map();
+  for(const g of lib.games){ const k = norm(cleanT(g.title)); if(!k) continue; if(!m.has(k)) m.set(k, []); m.get(k).push(g); }
+  return [...m.values()].filter(a=>a.length>1);
+}
+const RANK = {done:6, playing:5, dropped:4, notdone:3, unstarted:2, wish:1};
+function dupMain(a){ const st = g => (String(g.pcKey||"").startsWith("steam:") || appidOf(g) ? 2 : 0);
+  return [...a].sort((x,y)=>st(y)-st(x) || H(y)-H(x) || (x.order||0)-(y.order||0))[0]; }
+function srcLabel(g){ const k=String(g.pcKey||""); return k.startsWith("steam:")||appidOf(g) ? "Steam" : k.startsWith("epic:") ? "Epic" : k.startsWith("gog:") ? "GOG" : g.launch ? "ПК" : "вручную"; }
+async function openDups(){
+  const groups = dupGroups();
+  if(!groups.length){ toast("Дублей нет 👍"); return; }
+  const html = `Одна и та же игра записана несколько раз. Отметь, что объединить: останется одна запись (Steam — главная),
+    часы сложатся, оценка — лучшая, статус — самый продвинутый, комментарии и даты сохранятся.
+    <div class="duplist">${groups.map((a,i)=>{ const mn=dupMain(a); return `<label class="dup"><input type="checkbox" data-dup="${i}" checked>
+      <div><b>${esc(mn.title)}</b><small>${a.map(g=>`${g===mn?"★ ":""}${esc(srcLabel(g))} · ${esc(STATUS[g.status]?.label||"")}${H(g)?" · "+fmtH(H(g)):""}`).join(" &nbsp;|&nbsp; ")}</small></div></label>`; }).join("")}</div>`;
+  if(!await ask(`Дубли — ${groups.length}`, html, "Объединить отмеченные", "Не сейчас")) return;
+  let n=0;
+  for(const cb of document.querySelectorAll("#askText [data-dup]")){ if(!cb.checked) continue; await mergeGroup(groups[+cb.dataset.dup]); n++; }
+  if(n){ await persist(); render(); toast("Объединено: "+n); }
+}
+async function mergeGroup(a){
+  const mn = dupMain(a);
+  for(const g of a){ if(g===mn) continue;
+    mn.hoursX = (mn.hoursX||0) + (g.hours||0) + (g.hoursX||0) + trackedH(g);
+    if((RANK[g.status]||0) > (RANK[mn.status]||0)) mn.status = g.status;
+    if((g.rating||0) > (mn.rating||0)) mn.rating = g.rating;
+    if(g.comment && !String(mn.comment||"").includes(g.comment)) mn.comment = [mn.comment, g.comment].filter(Boolean).join("\n");
+    for(const f of ["started","finished"]) if(g[f] && (!mn[f] || g[f] < mn[f])) mn[f] = g[f];
+    if(!mn.added || (g.added && g.added < mn.added)) mn.added = g.added || mn.added;
+    for(const f of ["series","seriesNo","stopNote","hltb","saveDir","genre"]) if(!mn[f] && g[f]) mn[f] = g[f];
+    if(!mn.ach && g.ach) mn.ach = g.ach;
+    if(!mn.coverFile && !mn.coverUrl && !mn.steam && !appidOf(mn) && (g.coverFile||g.coverUrl)){ mn.coverFile = g.coverFile||""; mn.coverUrl = g.coverUrl||""; g.coverFile = ""; }
+    if(!mn.launch && g.launch && !appidOf(mn)) mn.launch = g.launch;
+    if(g.coverFile) await removeCoverFile(g.coverFile);
+    lib.games = lib.games.filter(x=>x!==g);
+  }
+  if(mn.status==="done") mn.progress = 100;
+  mn.updated = new Date().toISOString();
+}
 function openImport(onlyNew){
   const pcs = PC && PC.games;
   if(!pcs && onlyNew) return;
   if(!pcs){ ask("Игры с этого ПК", "Нажмите слева <b>«🔄 Обновить с ПК»</b> — Игротека найдёт игры из Steam, Epic Games, GOG, с рабочего стола и из папок Games, а потом покажет список.", "Понятно", ""); return; }
   const seen = new Set(lib.pcSeen||[]);
-  impRows = pcs.filter(p => !onlyNew || !seen.has(p.key)).map(p => ({p, have: alreadyHave(p)}));
+  impRows = pcVisible().filter(p => !p.unplayed && (!onlyNew || !seen.has(p.key))).map(p => ({p, have: alreadyHave(p)}));
+  renderSrc();
   if(onlyNew && !impRows.some(r=>!r.have)) return;
+  impOnlyNew = !!onlyNew;
   const genres = allGenres();
   $("#impTitle").textContent = "Игры на этом компьютере — " + impRows.length;
   $("#impList").innerHTML = impRows.map((r,i)=>{
@@ -1757,7 +1848,7 @@ async function launchGame(g){
     if(r && r.tracking){ nowPlaying.add(cur+":"+g.id); nowStarting.add(cur+":"+g.id); render(); }
     else if(r && r.ok) toast("Игра запущена. Отследить её не получится (лаунчер не Steam и не .exe) — отметка «играю» не появится");
     toast("Запускаю «"+g.title+"»…"+(launch && !/^[a-z]+:/i.test(launch) ? " Игротека посчитает время игры." : ""));
-    if(g.status==="wish" || g.status==="notdone"){ /* статус не трогаем — это решает игрок */ }
+    { const real = lib.games.find(x=>x.id===g.id); if(real && real.status==="unstarted"){ real.status="playing"; if(!real.started) real.started=today(); real.updated=new Date().toISOString(); await persist(); render(); } }
   }catch(e){ toast("Не получилось запустить: "+e.message, true); }
 }
 /* ---------- сканирование ПК из программы ---------- */
@@ -1777,6 +1868,7 @@ async function startScan(noAsk){
       $("#scanBtn").classList.remove("scanning"); $("#scanBtn").textContent="🔄 Обновить с ПК";
       await loadPC(); lib.statsScanned=""; if(syncStats()) await persist(); render();
       toast("Готово: часы и достижения обновлены");
+      await autoUnstarted();
       openImport(true);
     }
   }, 3000);
@@ -1858,10 +1950,10 @@ function fitsTime(g){
 }
 function pickGame(){
   const inScope = g => (ui.genre==="*"||g.genre===ui.genre) && fitsTime(g);
-  const src = { all:()=>true, wish:g=>g.status==="wish", open:g=>["wish","notdone","playing"].includes(g.status) }[pickSrc];
+  const src = { all:()=>true, wish:g=>g.status==="wish", open:g=>["wish","notdone","unstarted","playing"].includes(g.status) }[pickSrc];
   let pool = lib.games.filter(g=>src(g) && inScope(g));
   if(!pool.length && pickTime){
-    const noTime = lib.games.filter(g=>({all:()=>true, wish:g=>g.status==="wish", open:g=>["wish","notdone","playing"].includes(g.status)}[pickSrc])(g) && !g.hltb).length;
+    const noTime = lib.games.filter(g=>({all:()=>true, wish:g=>g.status==="wish", open:g=>["wish","notdone","unstarted","playing"].includes(g.status)}[pickSrc])(g) && !g.hltb).length;
     $("#pickBody").innerHTML = `<div class="ps" style="padding:26px 24px">Нет подходящих игр на это время.${noTime?`<br><br>Программа знает длину только тех игр, у которых указано время прохождения. Сейчас оно не указано у <b>${noTime}</b> ${plural(noTime,"игры","игр","игр")}.<br><br><button class="btn primary" id="hlOpen">⏱ Указать время прохождения</button>`:""}</div>`;
     picked=null; $("#pickBack").classList.add("show"); return;
   }
@@ -1882,8 +1974,8 @@ function openUrl(url){ api("/api/open-url",{method:"POST", body:JSON.stringify({
 document.addEventListener("click",e=>{ const a=e.target.closest('a[href^="http"]'); if(a){ e.preventDefault(); openUrl(a.href); } }, true);
 function plural(n,a,b,c){ n=Math.abs(n)%100; const n1=n%10; return n>10&&n<20?c:n1>1&&n1<5?b:n1===1?a:c; }
 function openHltb(){
-  const cand = lib.games.filter(g=>["wish","playing","notdone"].includes(g.status))
-    .sort((a,b)=>(!!a.hltb - !!b.hltb) || ({wish:0,playing:1,notdone:2}[a.status]-{wish:0,playing:1,notdone:2}[b.status]));
+  const cand = lib.games.filter(g=>["wish","playing","notdone","unstarted"].includes(g.status))
+    .sort((a,b)=>(!!a.hltb - !!b.hltb) || ({wish:0,playing:1,notdone:2,unstarted:3}[a.status]-{wish:0,playing:1,notdone:2,unstarted:3}[b.status]));
   $("#hlList").innerHTML = cand.map(g=>`<div class="row" style="grid-template-columns:40px 1fr 110px 70px">
       <div class="th" style="${coverList(g)[0]?`background-image:url('${esc(coverList(g)[0])}')`:""}"></div>
       <div class="nm">${esc(g.title)}<small>${STATUS[g.status].label}${H(g)?" · наиграно "+fmtH(H(g)):""}</small></div>
@@ -2361,6 +2453,11 @@ $("#impList").onchange=updImp;
 $("#impAll").onchange=e=>{ document.querySelectorAll("#impList input").forEach(c=>c.checked=e.target.checked); updImp(); };
 $("#impNo").onclick=async()=>{ $("#impBack").classList.remove("show"); await markSeen(); };
 $("#impYes").onclick=doImport;
+$("#impSrc").onchange=async e=>{ const k=e.target.dataset.src; if(!k) return; const c=srcCfg(); c[k]=e.target.checked;
+  try{ localStorage.setItem("igroteka.stores", JSON.stringify(c)); }catch(err){}
+  if(k==="steam" && c.steam) await autoUnstarted();
+  openImport(false); };
+$("#dupBtn").onclick=openDups;
 $("#importBtn").onclick=()=>$("#importFile").click();
 $("#importFile").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); };
 $("#content").onclick=e=>{ const pb=e.target.closest("[data-play]"); if(pb){ e.stopPropagation(); const g=lib.games.find(x=>x.id===pb.dataset.play); if(g) launchFromCard(g, pb.closest(".card")); return; }
@@ -2406,7 +2503,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Enter" && e.ctrlKey && $("#editBack").classList.contains("show")) saveEditor();
 });
 
-loadAll().then(async()=>{ renderProfile(); render(); setTimeout(()=>{ if(lib.games.some(g=>g.status==="wish")) loadCatalog(false).catch(()=>{}); }, 4000); if(wiz.after) await afterWizard(); else openImport(true); }).catch(e=>console.warn(e));
+loadAll().then(async()=>{ renderProfile(); render(); setTimeout(()=>{ if(lib.games.some(g=>g.status==="wish")) loadCatalog(false).catch(()=>{}); }, 4000); if(wiz.after) await afterWizard(); else { await autoUnstarted(); openImport(true); } }).catch(e=>console.warn(e));
 </script>
 <!-- ===================== ОНЛАЙН (v14): вход, друзья, советы, вызовы ===================== -->
 <style>
