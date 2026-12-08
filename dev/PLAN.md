@@ -1,6 +1,7 @@
 # Игротека — план v16+ (согласован с Ильёй 08.12.2026)
 
-ВЫПУЩЕНО 08.12 14:40: v17.1 (включает v16.2 + v17.0 + v17.1) — main/latest.json, releases/Igroteka-v17.1.zip. Правило Firestore thumbs опубликовано Ильёй.
+ВЫПУЩЕНО 08.12 14:50: v17.2 (панель «Друзья» сдвигает .app padding-right:380px; apply-update распаковывает в data\update — баг с коротким TEMP у русских имён пользователей; у Ильи v17.1 ставили вручную + cleanup-update.bat).
+Раньше: v17.1 (включает v16.2 + v17.0 + v17.1) — main/latest.json, releases/Igroteka-v17.1.zip. Правило Firestore thumbs опубликовано Ильёй.
 
 Правило: НЕ выкладывать на GitHub (main / latest.json), пока Илья сам не протестирует.
 Тест: ставить сборку напрямую в его Игротеку (C:\Users\craft\AppData\Local\Programs\Igroteka),
