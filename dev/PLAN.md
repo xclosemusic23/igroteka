@@ -44,7 +44,8 @@
     allow create, update: if signed() && me() == uid && request.resource.data.d is string && request.resource.data.d.size() < 60000;
     allow delete: if signed() && me() == uid;
   }
-Осталось из v16.x: уведомление у крестика панели (мешает попадать).
+Уведомление у крестика панели — уже исправлено в v16.0/16.1 (.netpops.shift: всплывашки отъезжают левее открытой панели).
+Тест v16.2 поставлен 08.12 в C:\Users\Илья\AppData\Local\Programs\Igroteka (бэкап index-v16.1-backup.html, tools\scan-games-v16.1-backup.ps1).
 
 ### v17 — Паспорт, карточки, валюта, магазин
 - Игровой паспорт: любимые жанры, всего игр, часы, любимые игры, платины/достижения, история прохождений,
