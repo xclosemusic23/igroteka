@@ -1084,7 +1084,6 @@ function cardHTML(g){
         ${g.series ? `<div class="sern">📚 ${esc(g.series)}${g.seriesNo?" · "+esc(g.seriesNo):""}</div>` : ""}
         <div class="cm ${g.comment?"":"empty"}">${g.comment ? esc(g.comment) : "Комментария пока нет"}</div>
         <button class="play" data-play="${g.id}">▶ Играть</button>
-        <div class="edit">Нажмите, чтобы изменить · можно перетащить картинку прямо сюда</div>
       </div>
     </div>
     <div class="name" title="${esc(g.title)}">${esc(g.title)}</div>
