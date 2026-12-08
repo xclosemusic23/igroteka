@@ -1,67 +1,74 @@
 <!-- ===================== ОФОРМЛЕНИЕ / СКИНЫ (v17.4) ===================== -->
 <style>
-/* ---------- скин «2026»: тёмный графит, стекло, большие скругления, янтарное свечение ---------- */
+/* ---------- скин «2026» (по макету Ильи): тёплый графит, стеклянные панели в рамке, янтарные акценты ---------- */
 body.skin-2026{
-  --bg:#0a0b0f; --panel:rgba(20,22,29,.66); --panel2:rgba(34,37,46,.62); --line:rgba(255,255,255,.075);
-  --text:#eef0f4; --muted:#8e95a4; --accent:#ffb14a; --accent2:#ffc877;
+  --bg:#1c1d21; --panel:#222328; --panel2:#2a2b31; --line:rgba(255,255,255,.09);
+  --text:#f1f1f3; --muted:#9a9ca5; --accent:#ffa94d; --accent2:#ffc27f;
   font-family:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
-  background:
-    radial-gradient(1200px 700px at -10% -20%,rgba(255,160,60,.13),transparent 60%),
-    radial-gradient(900px 700px at 110% 120%,rgba(70,110,255,.08),transparent 60%),
-    radial-gradient(600px 400px at 60% 40%,rgba(255,177,74,.035),transparent 70%),
-    #0a0b0f;
+  background:radial-gradient(900px 600px at -5% -10%,rgba(255,150,50,.22),transparent 60%),
+             radial-gradient(900px 600px at 105% 110%,rgba(255,150,50,.16),transparent 60%),#141518;
 }
-body.skin-2026 .app{background:transparent}
-body.skin-2026 header,body.skin-2026 aside{background:rgba(14,16,21,.55);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border-color:rgba(255,255,255,.06)}
-body.skin-2026 header{box-shadow:0 1px 0 rgba(255,177,74,.08)}
-body.skin-2026 .logo{font-weight:800;letter-spacing:1.5px}
-body.skin-2026 .logo i{border-radius:4px;background:linear-gradient(180deg,#ffd08a,#ff9a2e);box-shadow:6px 0 0 #ffb14a55,0 0 14px #ffb14a99}
-body.skin-2026 .search input{border-radius:14px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08);padding-top:9px;padding-bottom:9px}
-body.skin-2026 .search input:focus{border-color:#ffb14a99;box-shadow:0 0 0 4px #ffb14a1f}
-body.skin-2026 .chip{border-radius:999px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07);transition:all .15s}
-body.skin-2026 .chip:hover{color:var(--text);background:rgba(255,255,255,.08)}
-body.skin-2026 .chip.on{background:linear-gradient(180deg,#ffc06a,#ff9f35);color:#1b1105;border-color:transparent;font-weight:600;box-shadow:0 4px 16px #ffa43a55}
-body.skin-2026 .btn{border-radius:12px;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09);transition:all .15s}
-body.skin-2026 .btn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.16)}
-body.skin-2026 .btn.primary{background:linear-gradient(180deg,#ffc06a,#ff9f35);border-color:transparent;color:#1b1105;box-shadow:0 6px 20px #ffa43a40}
-body.skin-2026 .btn.primary:hover{filter:brightness(1.07);box-shadow:0 8px 26px #ffa43a66}
-body.skin-2026 .g{border-radius:12px;margin:1px 0;transition:background .15s}
-body.skin-2026 .g:hover{background:rgba(255,255,255,.05)}
-body.skin-2026 .g.on{background:linear-gradient(90deg,rgba(255,177,74,.20),rgba(255,177,74,.03));box-shadow:inset 3px 0 0 var(--accent),0 0 18px rgba(255,177,74,.08);color:#fff}
-body.skin-2026 aside h4{letter-spacing:1.6px;font-weight:700;color:#7d8494}
-/* статистика крупно, в две колонки */
-body.skin-2026 .stats{border-radius:18px;background:linear-gradient(160deg,rgba(255,177,74,.10),rgba(255,255,255,.03) 50%);border-color:rgba(255,177,74,.18);
-  display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:14px}
-body.skin-2026 .stats b{font-size:38px;line-height:1;font-weight:800;color:#ffc06a;text-shadow:0 0 22px #ffa43a66;grid-column:1/-1}
-body.skin-2026 .stats .st-l{grid-column:1/-1;margin-top:-6px;color:var(--muted);font-size:12px}
-body.skin-2026 .stats div{flex-direction:column;align-items:flex-start;gap:1px;margin:0;font-size:11.5px;background:rgba(0,0,0,.18);border-radius:10px;padding:6px 8px}
-body.skin-2026 .stats div span:last-child,body.skin-2026 .stats div b{font-size:17px;color:#fff;font-weight:700}
-body.skin-2026 main{background:transparent}
-body.skin-2026 .toolbar h2{font-size:24px;font-weight:700;letter-spacing:-.3px}
-body.skin-2026 .toolbar select{border-radius:10px;background:rgba(255,255,255,.05)}
-body.skin-2026 .section-title{background:linear-gradient(180deg,rgba(10,11,15,.92) 75%,rgba(10,11,15,.6));backdrop-filter:blur(10px);border-color:rgba(255,255,255,.05);font-size:16px}
-body.skin-2026 .section-title::before{border-radius:4px;background:linear-gradient(180deg,#ffd08a,#ff9a2e);box-shadow:0 0 10px #ffa43a88}
-/* карточки игр: большие скругления, подъём и янтарное свечение */
-body.skin-2026 .grid{gap:22px 18px}
-body.skin-2026 .poster{border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.55);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
-body.skin-2026 .card:hover .poster,body.skin-2026 .card:focus .poster{transform:translateY(-9px) scale(1.025);
-  box-shadow:0 22px 44px rgba(0,0,0,.7),0 0 0 1.5px rgba(255,177,74,.85),0 0 34px rgba(255,165,60,.35)}
-body.skin-2026 .poster::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(160deg,rgba(255,255,255,.10),transparent 35%);opacity:.0;transition:opacity .2s}
-body.skin-2026 .card:hover .poster::after{opacity:1}
-body.skin-2026 .ph::before{border-radius:11px}
-body.skin-2026 .badge{border-radius:999px;background:rgba(8,9,12,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08)}
-body.skin-2026 .hover{background:rgba(10,11,15,.82);backdrop-filter:blur(10px)}
-body.skin-2026 .bar{border-radius:99px;background:rgba(255,255,255,.1)} body.skin-2026 .bar i{background:linear-gradient(90deg,#ff9f35,#ffd08a);box-shadow:0 0 8px #ffa43a}
-body.skin-2026 .name{font-weight:600}
+body.skin-2026 .app{margin:14px;height:calc(100vh - 28px);border:1px solid rgba(255,255,255,.10);border-radius:16px;overflow:hidden;
+  background:#1d1e22;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.4)}
+body.skin-2026 header,body.skin-2026 aside{background:#202126;border-color:rgba(255,255,255,.07)}
+body.skin-2026 header{gap:12px}
+body.skin-2026 .logo{font-weight:800;letter-spacing:1px;font-size:18px}
+body.skin-2026 .logo i{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#ffcb7d,#ff8f2b);box-shadow:0 0 12px #ff9f3a88}
+body.skin-2026 .search input{border-radius:10px;background:#26272c;border-color:rgba(255,255,255,.10)}
+body.skin-2026 .search input:focus{border-color:#ffa94d;box-shadow:0 0 0 3px #ffa94d22}
+body.skin-2026 .chips{padding-left:12px;border-left:1px solid rgba(255,255,255,.08)}
+body.skin-2026 .chip{border-radius:999px;background:#26272c;border-color:rgba(255,255,255,.12);color:#d9dade;padding:6px 13px}
+body.skin-2026 .chip:hover{background:#2e2f35}
+body.skin-2026 .chip.on{background:linear-gradient(180deg,#ffbe74,#ff9b3d);color:#1d1206;border-color:transparent;font-weight:600;box-shadow:0 0 16px #ff9f3a66}
+body.skin-2026 .btn{border-radius:10px;background:#26272c;border-color:rgba(255,255,255,.12)}
+body.skin-2026 .btn:hover{background:#2e2f35;border-color:rgba(255,255,255,.2)}
+body.skin-2026 .btn.primary{background:linear-gradient(180deg,#ffbe74,#ff9b3d);border-color:transparent;color:#1d1206;box-shadow:0 0 18px #ff9f3a55}
+/* меню слева */
+body.skin-2026 aside{padding:14px 12px}
+body.skin-2026 .g{border-radius:10px;padding:10px 12px;margin:2px 0;color:#d3d5da;border:1px solid transparent}
+body.skin-2026 .g:hover{background:#28292e}
+body.skin-2026 .g.on{background:linear-gradient(90deg,rgba(255,169,77,.20),rgba(255,169,77,.08));border-color:rgba(255,169,77,.55);color:#fff;
+  box-shadow:0 0 18px rgba(255,150,50,.15)}
+body.skin-2026 .g.on span{color:#ffcf97}
+body.skin-2026 aside h4{letter-spacing:1.5px;font-weight:700;color:#7f828b;margin-top:16px}
+body.skin-2026 .stats{border-radius:14px;background:#26272c;border-color:rgba(255,255,255,.08)}
+body.skin-2026 .stats b{font-size:30px;font-weight:800;background:linear-gradient(180deg,#ffd29a,#ff9b3d);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+body.skin-2026 .netfoot{background:#202126;border-top:0}
+body.skin-2026 .netfoot .nb{background:#26272c;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+/* основная часть */
+body.skin-2026 main{background:#1a1b1f;padding:20px 24px 40px}
+body.skin-2026 .toolbar h2{font-size:22px;font-weight:700}
+body.skin-2026 .toolbar select{border-radius:9px;background:#26272c}
+body.skin-2026 .section-title{background:linear-gradient(180deg,#1a1b1f 80%,rgba(26,27,31,.7));border-color:rgba(255,255,255,.06);margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px}
+body.skin-2026 .section-title::before{border-radius:3px;background:linear-gradient(180deg,#ffcb7d,#ff8f2b);box-shadow:0 0 10px #ff9f3a88}
+/* большая плашка статистики сверху (как «142 Games Installed») */
+.sk-hero{display:none}
+body.skin-2026 .sk-hero{display:flex;align-items:center;gap:26px;margin:0 0 20px;padding:20px 24px;border-radius:16px;background:#232428;border:1px solid rgba(255,255,255,.09)}
+.sk-hero .big{font-size:64px;line-height:.9;font-weight:800;letter-spacing:-2px;background:linear-gradient(180deg,#ffd29a,#ff9433);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,150,50,.35))}
+.sk-hero .tt b{display:block;font-size:20px;color:#fff;font-weight:700;margin-bottom:4px}
+.sk-hero .tt span{display:block;color:#aeb0b8;font-size:13px} .sk-hero .tt span i{font-style:normal;color:#fff;font-weight:700}
+.sk-hero .box{margin-left:auto;min-width:300px;max-width:420px;flex:1;background:#2a2b30;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px;font-size:13px;color:#aeb0b8}
+.sk-hero .box b{color:#fff} .sk-hero .pb{height:8px;border-radius:9px;background:#3a3b41;margin:8px 0 9px;overflow:hidden}
+.sk-hero .pb i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff9433,#ffc27f);box-shadow:0 0 10px #ff9f3a}
+/* карточки игр: рамка, обложка сверху, подпись внутри карточки */
+body.skin-2026 .grid{gap:18px}
+body.skin-2026 .card{background:#26272c;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;padding-bottom:10px;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s}
+body.skin-2026 .poster{border-radius:0;box-shadow:none;transition:none}
+body.skin-2026 .card:hover .poster,body.skin-2026 .card:focus .poster{transform:none;box-shadow:none}
+body.skin-2026 .card:hover,body.skin-2026 .card:focus{transform:translateY(-6px);border-color:#ffa94d;box-shadow:0 0 0 1px #ffa94d,0 0 28px rgba(255,150,50,.45),0 18px 40px rgba(0,0,0,.6)}
+body.skin-2026 .name{margin:9px 12px 0;font-size:12.5px;font-weight:700;color:#fff;text-transform:uppercase;letter-spacing:.3px}
+body.skin-2026 .meta{margin:3px 12px 0;color:#a3a6ae}
+body.skin-2026 .badge{border-radius:999px;background:rgba(20,21,24,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12)}
+body.skin-2026 .ph::before{display:none}
+body.skin-2026 .hover{background:rgba(22,23,27,.9);backdrop-filter:blur(8px)}
+body.skin-2026 .bar{border-radius:9px} body.skin-2026 .bar i{background:linear-gradient(90deg,#ff9433,#ffc27f)}
 /* окна */
-body.skin-2026 .back{backdrop-filter:blur(8px);background:rgba(5,6,9,.6)}
-body.skin-2026 .modal{border-radius:22px;background:rgba(20,22,29,.88);backdrop-filter:blur(24px);border-color:rgba(255,255,255,.08);box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 1px rgba(255,177,74,.06)}
-body.skin-2026 .pp,body.skin-2026 .al-head{border-radius:22px}
-body.skin-2026 .al-back{background:rgba(8,9,12,.92);backdrop-filter:blur(14px)}
-body.skin-2026 .al-head{border-radius:0;background:rgba(20,22,29,.7)}
-body.skin-2026 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
-body.skin-2026 .toast,body.skin-2026 #toast{border-radius:14px;backdrop-filter:blur(14px)}
+body.skin-2026 .back{background:rgba(8,8,10,.6);backdrop-filter:blur(6px)}
+body.skin-2026 .modal{border-radius:18px;background:#222328;border-color:rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+body.skin-2026 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+body.skin-2026 .toast{border-radius:12px}
+body.skin-2026.nfp-open .app{padding-right:380px}
 
 /* ---------- окно «Оформление» ---------- */
 .sk-back{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:42;padding:20px}
@@ -89,12 +96,12 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
 .sk-mini.classic .h em{background:#1d2129} .sk-mini.classic .h u{background:#f0a442} .sk-mini.classic .s{background:#161920;border-right:1px solid #2a2f3a}
 .sk-mini.classic .s span{background:#2a2f3a} .sk-mini.classic .s span:nth-child(2){background:#2a2216;box-shadow:inset 2px 0 0 #f0a442}
 .sk-mini.classic .m span{background:linear-gradient(160deg,#3a4a5e,#1d2129)} .sk-mini.classic .m span:nth-child(3n){background:linear-gradient(160deg,#5e4a2e,#1d2129)}
-.sk-mini.s2026{background:radial-gradient(140px 90px at 0 0,rgba(255,160,60,.25),transparent 70%),#0a0b0f}
+.sk-mini.s2026{background:#1d1e22;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 0 30px rgba(255,150,50,.25)}
 .sk-mini.s2026 .h{background:rgba(255,255,255,.04)} .sk-mini.s2026 .h i{background:#ffb14a;box-shadow:0 0 6px #ffb14a}
 .sk-mini.s2026 .h em{background:rgba(255,255,255,.08);border-radius:6px} .sk-mini.s2026 .h u{background:linear-gradient(#ffc06a,#ff9f35);box-shadow:0 0 8px #ffa43a88}
 .sk-mini.s2026 .s{background:rgba(255,255,255,.025)} .sk-mini.s2026 .s span{background:rgba(255,255,255,.08);border-radius:5px}
 .sk-mini.s2026 .s span:nth-child(2){background:linear-gradient(90deg,rgba(255,177,74,.4),transparent)}
-.sk-mini.s2026 .m span{border-radius:6px;background:linear-gradient(160deg,#3a4a5e,#16181f)} .sk-mini.s2026 .m span:nth-child(3n){background:linear-gradient(160deg,#6e5430,#16181f)}
+.sk-mini.s2026 .m span{border-radius:5px;background:linear-gradient(180deg,#4a5a70 0 70%,#2a2b30 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)} .sk-mini.s2026 .m span:nth-child(3n){background:linear-gradient(160deg,#6e5430,#16181f)}
 .sk-mini.s2026 .m span:nth-child(2){transform:translateY(-3px);box-shadow:0 0 0 1px #ffb14a,0 0 10px #ffa43a88}
 .sk-mini.ps1{background:linear-gradient(180deg,#0c1446,#050824)} .sk-mini.ps1 .h{background:#0006} .sk-mini.ps1 .h i{background:#e6e6e6}
 .sk-mini.ps1 .h em{background:#ffffff1a} .sk-mini.ps1 .h u{background:#c9c9c9} .sk-mini.ps1 .s{background:#0004} .sk-mini.ps1 .s span{background:#ffffff22}
@@ -111,7 +118,7 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
 (() => {
   const SKINS = [
     {id:"classic", name:"Классика", desc:"Привычная тёмная Игротека с оранжевыми акцентами."},
-    {id:"2026", name:"2026", desc:"Графит и стекло, большие скругления, янтарное свечение. Карточки приподнимаются и светятся."},
+    {id:"2026", name:"2026", desc:"Тёплый графит, окно в рамке, большая плашка статистики, карточки в рамках с подписью внутри и янтарным свечением."},
     {id:"ps1", name:"Ретро PS1", desc:"Коробки с дисками, синий фон как при загрузке PlayStation. Скоро.", soon:true},
   ];
   const KEY = "igroteka.skin";
@@ -132,12 +139,31 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   function set(id){
     const s = SKINS.find(x=>x.id===id); if(!s || s.soon) return;
     try{ localStorage.setItem(KEY, id); }catch(e){}
-    apply(id); render();
+    apply(id); render(); try{ hero_(); }catch(e){}
     try{ if(typeof savePrefs==="function") savePrefs(); }catch(e){}
     try{ SND.pull(); }catch(e){}
     toast(`Оформление: «${s.name}»`);
   }
   function open(){ render(); $("#skBack").classList.add("show"); }
+  // большая плашка статистики сверху (видна только в «2026»)
+  const hero = document.createElement("div"); hero.className = "sk-hero"; hero.id = "skHero";
+  const tb = $("#toolbar"); if(tb) tb.parentNode.insertBefore(hero, tb);
+  const nw = (n,a,b,c) => n%10===1&&n%100!==11 ? a : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? b : c;
+  function hero_(){
+    if(!document.body.classList.contains("skin-2026") || typeof lib==="undefined" || !lib.games) return;
+    const gs = lib.games, n = gs.length, done = gs.filter(g=>g.status==="done").length;
+    const hrs = Math.round(gs.reduce((s,g)=>s+H(g),0)), ach = gs.reduce((s,g)=>s+(g.ach?g.ach[0]:0),0);
+    const play = gs.filter(g=>g.status==="playing").length;
+    let last = null, lt = ""; try{ for(const g of gs){ const l = lastOf(g); if(l && l > lt){ lt = l; last = g; } } }catch(e){}
+    const pct = n ? Math.round(done*100/n) : 0;
+    hero.innerHTML = `<div class="big">${n}</div><div class="tt"><b>${nw(n,"игра","игры","игр")} в коллекции</b>
+      <span><i>${hrs.toLocaleString("ru")}</i> ${nw(hrs,"час","часа","часов")} наиграно</span>
+      <span><i>${ach.toLocaleString("ru")}</i> достижений · сейчас играю: <i>${play}</i></span></div>
+      <div class="box">Пройдено: <b>${done} из ${n}</b> · ${pct}%<div class="pb"><i style="width:${pct}%"></i></div>
+      ${last ? `Последняя игра: <b>${esc(last.title)}</b>` : `Запусти игру из Игротеки — она появится здесь`}</div>`;
+    hero.style.display = (typeof ui!=="undefined" && ui.view==="stats") ? "none" : "";
+  }
+  try{ const _render = render; render = function(){ const r = _render.apply(this, arguments); try{ hero_(); }catch(e){} return r; }; }catch(e){}
   const close = () => $("#skBack").classList.remove("show");
   apply(get());
   const anchor = $("#albumBtn") || $("#statsBtn");
@@ -148,7 +174,7 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   $("#skBack").addEventListener("click", e => { if(e.target.id==="skBack") close(); });
   document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#skBack").classList.contains("show")){ e.stopImmediatePropagation(); close(); } }, true);
   // настройки могли загрузиться из data/prefs.json позже — применить ещё раз
-  setTimeout(()=>apply(get()), 1500);
-  window.SKINS = {apply, open};
+  setTimeout(()=>{ apply(get()); try{ hero_(); }catch(e){} }, 1500);
+  window.SKINS = {apply: id => { apply(id); try{ hero_(); }catch(e){} }, open};
 })();
 </script>
