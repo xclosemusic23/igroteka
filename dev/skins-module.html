@@ -70,6 +70,76 @@ body.skin-2026 *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) tran
 body.skin-2026 .toast{border-radius:12px}
 body.skin-2026.nfp-open .app{padding-right:380px}
 
+
+/* ---------- скин «Террария» (для Константина): пиксельный мир, деревянные рамки, ячейки инвентаря ---------- */
+body.skin-terraria{
+  --bg:#1b2350; --panel:rgba(26,34,78,.88); --panel2:#26306a; --line:#4b5bb0;
+  --text:#ffffff; --muted:#b9c2ee; --accent:#ffd23f; --accent2:#ffe27a;
+  --tw:#8a5a2b; --tw2:#5e3a19; --tw3:#b07a3f;
+  background:#1b2350 url("__TERRA_BG__") center bottom/cover fixed; image-rendering:pixelated;
+  font-family:"Segoe UI",system-ui,sans-serif;
+}
+body.skin-terraria *{image-rendering:auto}
+body.skin-terraria .app{background:transparent}
+body.skin-terraria .logo,body.skin-terraria .toolbar h2,body.skin-terraria .section-title,body.skin-terraria .g,body.skin-terraria .chip,
+body.skin-terraria .btn,body.skin-terraria .name,body.skin-terraria .sk-hero{text-shadow:2px 0 #0b0f2a,-2px 0 #0b0f2a,0 2px #0b0f2a,0 -2px #0b0f2a,1px 1px #0b0f2a,-1px -1px #0b0f2a,1px -1px #0b0f2a,-1px 1px #0b0f2a}
+/* верхняя полоса и меню — тёмно-синие с деревянной кромкой */
+body.skin-terraria header{background:rgba(14,18,48,.82);border-bottom:4px solid var(--tw);box-shadow:0 4px 0 var(--tw2)}
+body.skin-terraria aside{background:rgba(14,18,48,.72);border-right:4px solid var(--tw);box-shadow:4px 0 0 var(--tw2)}
+body.skin-terraria .logo{font-weight:900;letter-spacing:1px;color:#8cff6a}
+body.skin-terraria .logo i{width:14px;height:14px;border-radius:0;background:#6bd04f;box-shadow:inset 0 -5px 0 #8a5a2b,3px 3px 0 #0b0f2a}
+/* кнопки как пиксельные: квадратные, светлая кромка сверху-слева, тёмная снизу-справа */
+body.skin-terraria .search input,body.skin-terraria .chip,body.skin-terraria .btn,body.skin-terraria .toolbar select{
+  border-radius:0;background:#26306a;border:3px solid #4b5bb0;box-shadow:inset 2px 2px 0 #6f80d8,inset -2px -2px 0 #161d48;color:#fff}
+body.skin-terraria .chip:hover,body.skin-terraria .btn:hover{background:#2f3b80}
+body.skin-terraria .chip.on,body.skin-terraria .btn.primary{background:#3a2f12;border-color:#ffd23f;color:#ffe27a;box-shadow:inset 2px 2px 0 #ffef9a,inset -2px -2px 0 #8a6a10,0 0 10px #ffd23f88;font-weight:800}
+body.skin-terraria .btn.primary{background:#e8a316;color:#2a1a02;text-shadow:none}
+/* меню слева — ячейки инвентаря */
+body.skin-terraria .g{border-radius:0;margin:4px 2px;padding:9px 10px;background:rgba(38,48,106,.78);border:3px solid #4b5bb0;
+  box-shadow:inset 2px 2px 0 #6f80d8,inset -2px -2px 0 #161d48;color:#fff}
+body.skin-terraria .g:hover{background:#33408c}
+body.skin-terraria .g.on{background:rgba(70,56,14,.92);border-color:#ffd23f;box-shadow:inset 2px 2px 0 #ffef9a,inset -2px -2px 0 #8a6a10,0 0 12px #ffd23f99;color:#ffe27a}
+body.skin-terraria .g span{color:#cfd6ff}
+body.skin-terraria aside h4{color:#ffe27a;letter-spacing:1px}
+body.skin-terraria .stats{border-radius:0;background:rgba(26,34,78,.9);border:4px solid var(--tw);box-shadow:inset 0 0 0 2px var(--tw2),inset 3px 3px 0 4px var(--tw3)}
+body.skin-terraria .stats b{color:#ffd23f}
+/* основная область — панель в деревянной рамке поверх мира */
+body.skin-terraria main{margin:14px;background:rgba(18,24,60,.6);border:6px solid var(--tw);
+  box-shadow:inset 0 0 0 3px var(--tw2),inset 0 0 0 6px var(--tw3),0 6px 0 rgba(0,0,0,.35)}
+body.skin-terraria .toolbar{color:#cfd6ff}
+body.skin-terraria .section-title{background:rgba(18,24,60,.95);border-bottom:3px solid #4b5bb0;color:#ffe27a}
+body.skin-terraria .section-title::before{border-radius:0;background:#6bd04f;box-shadow:inset 0 -6px 0 #8a5a2b}
+/* обложки игр — слоты с деревянной рамкой, выбранная светится золотом */
+body.skin-terraria .poster{border-radius:0;border:4px solid var(--tw);box-shadow:inset 0 0 0 2px var(--tw2),3px 3px 0 rgba(0,0,0,.45);transition:transform .12s steps(3),box-shadow .12s}
+body.skin-terraria .card:hover .poster,body.skin-terraria .card:focus .poster{transform:translateY(-4px);border-color:#ffd23f;
+  box-shadow:inset 0 0 0 2px #8a6a10,0 0 0 3px #ffe27a,0 0 20px #ffd23fcc}
+body.skin-terraria .name{color:#fff;font-weight:700}
+body.skin-terraria .meta{color:#cfd6ff}
+body.skin-terraria .badge{border-radius:0;background:#141a46e6;border:2px solid #4b5bb0}
+body.skin-terraria .ph::before{border-radius:0}
+body.skin-terraria .hover{background:rgba(14,18,48,.94)}
+body.skin-terraria .bar{border-radius:0;background:#0b0f2a;height:6px} body.skin-terraria .bar i{background:#6bd04f}
+/* окна — деревянные рамки */
+body.skin-terraria .modal,body.skin-terraria .sk,body.skin-terraria .pp{border-radius:0;background:#1a2250f2;border:6px solid var(--tw);box-shadow:inset 0 0 0 3px var(--tw2),0 0 0 3px #0b0f2a,0 20px 60px #000c}
+body.skin-terraria .toast{border-radius:0;border:3px solid #ffd23f;background:#1a2250}
+/* HUD сверху: монеты, сердечки, звёзды */
+body.skin-terraria .sk-hero{display:flex;align-items:center;gap:18px;margin:0 0 16px;padding:10px 14px;background:rgba(10,14,40,.7);border:3px solid #4b5bb0;
+  box-shadow:inset 2px 2px 0 #6f80d8,inset -2px -2px 0 #161d48;color:#fff;font-weight:800;flex-wrap:wrap}
+.sk-hero .coin{display:flex;align-items:center;gap:8px;font-size:24px;color:#ffe27a}
+.sk-hero .coin i{width:22px;height:22px;background:radial-gradient(circle at 35% 35%,#fff3a0 0 20%,#ffd23f 21% 60%,#b88a10 61%);box-shadow:3px 3px 0 #0b0f2a;border-radius:50%}
+.sk-hero .sep{width:4px;align-self:stretch;background:#4b5bb0}
+.sk-hero .hearts,.sk-hero .stars{display:flex;gap:3px;font-size:22px;letter-spacing:-2px}
+.sk-hero .hearts span{color:#ff3b4a;filter:drop-shadow(2px 2px 0 #0b0f2a)} .sk-hero .hearts span.e{color:#3a2a4a}
+.sk-hero .stars span{color:#3f8cff;filter:drop-shadow(2px 2px 0 #0b0f2a)} .sk-hero .stars span.e{color:#2a3260}
+.sk-hero .lab{display:block;font-size:10.5px;color:#cfd6ff;letter-spacing:1px;margin-bottom:2px;text-shadow:none;font-weight:700}
+.sk-hero .rt{margin-left:auto;font-size:16px;color:#fff;display:flex;gap:14px;align-items:center}
+.sk-hero .rt b{color:#ffe27a} .sk-hero .dotg{width:10px;height:10px;background:#5bff5b;display:inline-block;box-shadow:0 0 6px #5bff5b}
+.sk-mini.terraria{background:linear-gradient(180deg,#3a2f80 0 30%,#d8708a 55%,#f3a85a 62%,#4aa84a 62% 66%,#7a4e2c 66%)}
+.sk-mini.terraria .h{background:#0e1230cc;border-bottom:2px solid #8a5a2b} .sk-mini.terraria .h i{background:#6bd04f} .sk-mini.terraria .h em{background:#26306a} .sk-mini.terraria .h u{background:#ffd23f}
+.sk-mini.terraria .s{background:#0e123099} .sk-mini.terraria .s span{background:#26306a;border:1px solid #4b5bb0;height:8px} .sk-mini.terraria .s span:nth-child(2){border-color:#ffd23f}
+.sk-mini.terraria .m{background:#12183cc0;margin:4px;border:2px solid #8a5a2b} .sk-mini.terraria .m span{background:#2f6fb0;border:2px solid #8a5a2b}
+.sk-mini.terraria .m span:first-child{border-color:#ffd23f;box-shadow:0 0 6px #ffd23f}
+
 /* ---------- окно «Оформление» ---------- */
 .sk-back{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:42;padding:20px}
 .sk-back.show{display:flex}
@@ -119,6 +189,7 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   const SKINS = [
     {id:"classic", name:"Классика", desc:"Привычная тёмная Игротека с оранжевыми акцентами."},
     {id:"2026", name:"2026", desc:"Тёплый графит, окно в рамке, большая плашка статистики, карточки в рамках с подписью внутри и янтарным свечением."},
+    {id:"terraria", name:"Террария", desc:"Пиксельный мир: закат, пещеры с факелами, деревянные рамки, меню как инвентарь, сверху монеты и сердечки. 💚"},
     {id:"ps1", name:"Ретро PS1", desc:"Коробки с дисками, синий фон как при загрузке PlayStation. Скоро.", soon:true},
   ];
   const KEY = "igroteka.skin";
@@ -150,7 +221,9 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   const tb = $("#toolbar"); if(tb) tb.parentNode.insertBefore(hero, tb);
   const nw = (n,a,b,c) => n%10===1&&n%100!==11 ? a : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? b : c;
   function hero_(){
-    if(!document.body.classList.contains("skin-2026") || typeof lib==="undefined" || !lib.games) return;
+    if(typeof lib==="undefined" || !lib.games) return;
+    if(document.body.classList.contains("skin-terraria")){ terraHud(); return; }
+    if(!document.body.classList.contains("skin-2026")) return;
     const gs = lib.games, n = gs.length, done = gs.filter(g=>g.status==="done").length;
     const hrs = Math.round(gs.reduce((s,g)=>s+H(g),0)), ach = gs.reduce((s,g)=>s+(g.ach?g.ach[0]:0),0);
     const play = gs.filter(g=>g.status==="playing").length;
@@ -161,6 +234,18 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
       <span><i>${ach.toLocaleString("ru")}</i> достижений · сейчас играю: <i>${play}</i></span></div>
       <div class="box">Пройдено: <b>${done} из ${n}</b> · ${pct}%<div class="pb"><i style="width:${pct}%"></i></div>
       ${last ? `Последняя игра: <b>${esc(last.title)}</b>` : `Запусти игру из Игротеки — она появится здесь`}</div>`;
+    hero.style.display = (typeof ui!=="undefined" && ui.view==="stats") ? "none" : "";
+  }
+  function terraHud(){
+    const gs = lib.games, n = gs.length, done = gs.filter(g=>g.status==="done").length;
+    let xp = 0; try{ xp = passCalc(lib).xp; }catch(e){ xp = done*100; }
+    const withA = gs.filter(g=>g.ach && g.ach[1]), ap = withA.length ? withA.reduce((s,g)=>s+g.ach[0]/g.ach[1],0)/withA.length : 0;
+    const hf = n ? Math.round(done*10/n) : 0, sf = Math.round(ap*10);
+    let fr = 0; try{ fr = window.NETP && NETP.me() ? NETP.friends().length : 0; }catch(e){}
+    hero.innerHTML = `<div class="coin" title="Опыт игрового паспорта"><i></i>${xp.toLocaleString("ru")}</div><div class="sep"></div>
+      <div title="Пройдено ${done} из ${n}"><span class="lab">ПРОЙДЕНО ${done} ИЗ ${n}</span><div class="hearts">${Array.from({length:10},(_,i)=>`<span class="${i<hf?"":"e"}">❤</span>`).join("")}</div></div><div class="sep"></div>
+      <div title="Средний процент достижений"><span class="lab">ДОСТИЖЕНИЯ ${Math.round(ap*100)}%</span><div class="stars">${Array.from({length:10},(_,i)=>`<span class="${i<sf?"":"e"}">★</span>`).join("")}</div></div>
+      <div class="rt"><span>Игры: <b>${n}</b></span><span>Друзья: <b>${fr}</b> ${fr?`<i class="dotg"></i>`:""}</span></div>`;
     hero.style.display = (typeof ui!=="undefined" && ui.view==="stats") ? "none" : "";
   }
   try{ const _render = render; render = function(){ const r = _render.apply(this, arguments); try{ hero_(); }catch(e){} return r; }; }catch(e){}
