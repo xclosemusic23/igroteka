@@ -140,6 +140,12 @@ body.skin-terraria .sk-hero{display:flex;align-items:center;gap:18px;margin:0 0 
 .sk-mini.terraria .m{background:#12183cc0;margin:4px;border:2px solid #8a5a2b} .sk-mini.terraria .m span{background:#2f6fb0;border:2px solid #8a5a2b}
 .sk-mini.terraria .m span:first-child{border-color:#ffd23f;box-shadow:0 0 6px #ffd23f}
 
+/* свой фон темы */
+body.sk-custom-bg{background-image:var(--skbg)!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important;image-rendering:auto!important}
+body.sk-custom-bg.skin-2026 .app{background:rgba(29,30,34,.82)}
+body.sk-custom-bg:not(.skin-2026):not(.skin-terraria) .app{background:rgba(15,17,21,.80)}
+.sk-bg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;font-size:13px;color:var(--muted)}
+.sk-bg b{color:#fff} .sk-bg span{flex:1;min-width:200px}
 /* ---------- окно «Оформление» ---------- */
 .sk-back{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:42;padding:20px}
 .sk-back.show{display:flex}
@@ -181,6 +187,9 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   <button class="sk-x" id="skX" title="Закрыть (Esc)">✕</button>
   <h2>🎨 Оформление</h2><p>Скин меняет вид всей Игротеки. Игры и настройки не трогаются — переключай сколько хочешь.</p>
   <div class="sk-list" id="skList"></div>
+  <div class="sk-bg"><b>🖼 Свой фон</b><span>Поставь свою картинку на задний фон темы — например, скриншот из любимой игры или обои.</span>
+    <button class="btn" id="skBgPick">Выбрать картинку…</button><button class="btn" id="skBgReset">Убрать</button></div>
+  <input type="file" id="skBgFile" accept="image/*" style="display:none">
 </div></div>
 <script>
 "use strict";
@@ -216,6 +225,15 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
     toast(`Оформление: «${s.name}»`);
   }
   function open(){ render(); $("#skBack").classList.add("show"); }
+  // свой фон: файл сохраняется в data/covers, путь — в настройках (igroteka.skinbg)
+  function applyBg(){ let u = ""; try{ u = localStorage.getItem("igroteka.skinbg") || ""; }catch(e){}
+    document.body.classList.toggle("sk-custom-bg", !!u); document.body.style.setProperty("--skbg", u ? `url('${String(u).replace(/'/g,"%27")}')` : ""); }
+  applyBg();
+  $("#skBgPick").onclick = () => $("#skBgFile").click();
+  $("#skBgFile").onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
+    try{ const old = localStorage.getItem("igroteka.skinbg"); const p = await uploadCover(f, "skin-bg-"+Date.now()); localStorage.setItem("igroteka.skinbg", p);
+      if(old) try{ await removeCoverFile(old); }catch(e){} applyBg(); toast("Фон поставлен"); }catch(err){ toast("Не получилось: "+err.message, true); } };
+  $("#skBgReset").onclick = async () => { const old = localStorage.getItem("igroteka.skinbg"); localStorage.removeItem("igroteka.skinbg"); if(old) try{ await removeCoverFile(old); }catch(e){} applyBg(); toast("Фон темы вернул"); };
   // большая плашка статистики сверху (видна только в «2026»)
   const hero = document.createElement("div"); hero.className = "sk-hero"; hero.id = "skHero";
   const tb = $("#toolbar"); if(tb) tb.parentNode.insertBefore(hero, tb);
@@ -259,7 +277,7 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   $("#skBack").addEventListener("click", e => { if(e.target.id==="skBack") close(); });
   document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#skBack").classList.contains("show")){ e.stopImmediatePropagation(); close(); } }, true);
   // настройки могли загрузиться из data/prefs.json позже — применить ещё раз
-  setTimeout(()=>{ apply(get()); try{ hero_(); }catch(e){} }, 1500);
+  setTimeout(()=>{ apply(get()); applyBg(); try{ hero_(); }catch(e){} }, 1500);
   window.SKINS = {apply: id => { apply(id); try{ hero_(); }catch(e){} }, open};
 })();
 </script>

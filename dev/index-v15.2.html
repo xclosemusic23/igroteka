@@ -731,7 +731,7 @@ textarea{resize:vertical;min-height:110px}
 "use strict";
 /* ---------- настройки вида и звуков: хранятся в data/prefs.json, чтобы не сбрасывались ---------- */
 (function(){
-  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores","igroteka.skin"], T = "__IGROTEKA_TOKEN__";
+  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores","igroteka.skin","igroteka.skinbg"], T = "__IGROTEKA_TOKEN__";
   if(T.startsWith("__")) return;
   let P = null; try{ P = __IGROTEKA_PREFS__; }catch(e){}
   const send = ()=>{ const o={}; for(const k of K){ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }
