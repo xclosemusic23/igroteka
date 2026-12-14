@@ -1029,21 +1029,31 @@ function allGenres(){ const out=[...(lib.genres||[])]; for(const g of lib.games)
   if(lib.genreSort!=="custom"){ const last=x=>/^остальн/i.test(x)?1:0; out.sort((a,b)=>last(a)-last(b) || a.localeCompare(b,"ru")); }
   return out; }
 // где игра: установлена на ПК / Steam / порты и скачанные / не установлена
+// v17.5: купленные в Steam, но не установленные («Steam (не начато)» / «Steam (не установлена)») — НЕ установлены
+const NOT_INST_RE = /не установлена|не начато|RetroAchievements/i, OWNED_RE = /^Steam \((не начато|не установлена)\)/i;
+function pcMatch(p, g){ return (p.steam && appidOf(g)===p.steam) || (g.pcKey && g.pcKey===p.key) || (p.statKey && g.statKey===p.statKey) || norm(cleanT(g.title))===norm(p.name); }
 function installedSet(){
   const s = new Set(); if(!PC) return s;
-  for(const p of (PC.games||[])){ if(/не установлена|RetroAchievements/i.test(p.source||"")) continue;
-    for(const g of lib.games) if((p.steam && appidOf(g)===p.steam) || (g.pcKey && g.pcKey===p.key) || (p.statKey && g.statKey===p.statKey) || norm(cleanT(g.title))===norm(p.name)) s.add(g.id); }
+  for(const p of (PC.games||[])){ if(NOT_INST_RE.test(p.source||"")) continue;
+    for(const g of lib.games) if(pcMatch(p, g)) s.add(g.id); }
   return s;
 }
-let _inst = null;
+function ownedSet(inst){
+  const s = new Set(); if(!PC) return s;
+  for(const p of (PC.games||[])){ if(!OWNED_RE.test(p.source||"")) continue;
+    for(const g of lib.games) if(!inst.has(g.id) && pcMatch(p, g)) s.add(g.id); }
+  return s;
+}
+let _inst = null, _owned = null;
 const SRC = {
   pc:    ["💻 Установлено на ПК", g=>_inst.has(g.id)],
+  owned: ["🛒 Куплено, не установлено", g=>_owned.has(g.id)],
   steam: ["🟦 Steam",            g=>!!appidOf(g) && !(g.launch && !/^[a-z]+:\/\//i.test(g.launch))],
   other: ["🏴 Порты и скачанные", g=>!!(g.statKey || (g.launch && !/^[a-z]+:\/\//i.test(g.launch)))],
   none:  ["☁ Не установлено",    g=>!_inst.has(g.id)],
 };
 function filtered(){
-  _inst = installedSet();
+  _inst = installedSet(); _owned = ownedSet(_inst);
   const srcF = ui.src && SRC[ui.src] ? SRC[ui.src][1] : null;
   const q = norm(ui.q);
   const L = ui.list && (lib.lists||[]).find(x=>x.id===ui.list);
@@ -1118,7 +1128,7 @@ function render(){
   if(ui.view==="catalog"){ $("#toolbar").style.display="none"; renderCatalog(); saveUi(); return; }
   if(ui.view==="awards"){ $("#toolbar").style.display="none"; renderAwards(); saveUi(); return; }
   if(ui.view==="stats"){ renderStats(); saveUi(); return; }
-  _inst = installedSet();
+  _inst = installedSet(); _owned = ownedSet(_inst);
   $("#srcList").innerHTML = `<div class="g ${!ui.src?"on":""}" data-src="">Все <span>${lib.games.length}</span></div>` + Object.entries(SRC).map(([k,[l,f]])=>`<div class="g ${ui.src===k?"on":""}" data-src="${k}">${l} <span>${lib.games.filter(f).length}</span></div>`).join("");
   const sers = allSeries();
   if(ui.series && !sers.some(x=>x.toLowerCase()===ui.series.toLowerCase())) ui.series="";
@@ -1217,10 +1227,12 @@ const SND_OPTS = {
            list:[["classic","Глухой «тук»"],["book","Книга на полку"],["wood","Дерево"],["off","Без звука"]]},
   launch: {title:"Запуск игры", hint:"",
            list:[["classic","Диск + мелодия"],["melody","Только мелодия"],["disc","Только диск"],["off","Без звука"]]},
+  notify: {title:"Уведомления от друзей", hint:"сообщения, друг в сети, вызовы, обновление",
+           list:[["ding","Колокольчик"],["pop","Пузырёк"],["chime","Мелодия"],["off","Без звука"]]},
 };
 const SND = (()=>{
   let ctx=null, master=null, noiseBuf=null, last={}, bufs={};
-  const DEF = {on:true, vol:.8, hover:"wood", open:"classic", land:"classic", launch:"classic"};
+  const DEF = {on:true, vol:.8, hover:"wood", open:"classic", land:"classic", launch:"classic", notify:"ding"};
   let cfg = Object.assign({}, DEF);
   try{ Object.assign(cfg, JSON.parse(localStorage.getItem("igroteka.sndcfg")||"{}")); if(localStorage.getItem("igroteka.sound")==="off" && !localStorage.getItem("igroteka.sndcfg")) cfg.on=false; }catch(e){}
   const save = ()=>{ try{ localStorage.setItem("igroteka.sndcfg", JSON.stringify(cfg)); }catch(e){} };
@@ -1288,12 +1300,19 @@ const SND = (()=>{
     chime(){ if(!ready()||cfg.launch==="off"||cfg.launch==="disc") return; synthChime(); },
     press(){ if(!ready()) return; const t=T(); noise(t,.025,"highpass",2000,1,.14); tone(t,"triangle",700,.07,.06,480); },
     slap(){ if(!ready()) return; const t=T(); noise(t,.09,"lowpass",1400,1,.3); tone(t,"sine",220,.12,.14,90); noise(t+.005,.03,"bandpass",3200,2,.06); setTimeout(()=>{ if(!ready()) return; const t2=T(); tone(t2,"sine",1318.5,.5,.05); tone(t2+.07,"sine",1760,.6,.04); },140); },
+    // уведомления (v17.5): заметнее остальных звуков; msg — сообщение в чате (чуть ярче)
+    notify(msg){ if(!ready()||!gate("notify",400)) return; const k=cfg.notify||"ding", t=T(), a=msg?1.25:1;
+      if(k==="off") return;
+      if(k==="ding"){ tone(t,"sine",1318.5,.55,.16*a); tone(t,"sine",2637,.25,.03*a); tone(t+.12,"sine",1760,.7,.13*a); tone(t+.12,"triangle",3520,.2,.015*a); }
+      else if(k==="pop"){ tone(t,"sine",420,.09,.22*a,1150); tone(t+.1,"sine",620,.1,.18*a,1500); }
+      else if(k==="chime"){ [[783.99,0],[1046.5,.11],[1318.5,.22]].forEach(([f,d])=>{ tone(t+d,"sine",f,.6,.12*a); tone(t+d,"triangle",f*2,.2,.02*a); }); } },
     // прослушать вариант в настройках
     preview(group){ if(!ready()) return;
       if(group==="hover"){ [0,130,260,390].forEach((d,i)=>setTimeout(()=>{ last.tick=0; this.tick(); }, d)); }
       else if(group==="open"){ this.pull(); setTimeout(()=>this.snap(), 450); }
       else if(group==="land"){ this.swoosh(); setTimeout(()=>{ last.thud=0; this.thud(); }, 380); }
-      else if(group==="launch"){ this.open(); setTimeout(()=>this.whir(), 120); setTimeout(()=>this.chime(), 700); } },
+      else if(group==="launch"){ this.open(); setTimeout(()=>this.whir(), 120); setTimeout(()=>this.chime(), 700); }
+      else if(group==="notify"){ last.notify=0; this.notify(true); } },
   };
   return S;
 })();
@@ -2498,7 +2517,10 @@ document.addEventListener("paste",e=>{
 $("#saveBtn").onclick=saveEditor; $("#cancelBtn").onclick=closeEditor; $("#delBtn").onclick=deleteGame;
 $("#editBack").onmousedown=e=>{ if(e.target.id==="editBack") closeEditor(); };
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){ if($("#pickBack").classList.contains("show")) $("#pickBack").classList.remove("show"); else if($("#impBack").classList.contains("show")) $("#impNo").click(); else if($("#askBack").classList.contains("show")) $("#askNo").click(); else if($("#editBack").classList.contains("show")) closeEditor(); }
+  if(e.key==="Escape"){ if($("#pickBack").classList.contains("show")) $("#pickBack").classList.remove("show"); else if($("#impBack").classList.contains("show")) $("#impNo").click(); else if($("#askBack").classList.contains("show")) $("#askNo").click(); else if($("#editBack").classList.contains("show")) closeEditor();
+    else if($("#sndBack").classList.contains("show")) $("#sndClose").click();
+    else if($("#newsBack") && $("#newsBack").classList.contains("show")) $("#newsOk").click();
+    else if($("#updBack") && $("#updBack").classList.contains("show")) $("#updNo").click(); }
   if(e.key==="/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); $("#q").focus(); }
   if(e.key==="Enter" && e.ctrlKey && $("#editBack").classList.contains("show")) saveEditor();
 });
@@ -3113,6 +3135,18 @@ NET.init();
 
 <!-- ===================== АВТООБНОВЛЕНИЕ (v15) ===================== -->
 <style>
+.updbadge{display:none;flex:none;align-items:center;gap:6px;margin-right:8px;padding:6px 11px;border-radius:20px;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap;
+  background:linear-gradient(180deg,#ffb54a,#ff8a12);color:#1a0e00;border:1px solid #b95e00;box-shadow:0 0 0 0 #ff9a1f88;animation:updPulse 2.2s ease-out infinite}
+.updbadge.show{display:inline-flex}
+header #addBtn{white-space:nowrap;flex:none}
+header .search{min-width:110px} header .prof{flex:none}
+header .chips{min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;padding:3px 2px} header .chips::-webkit-scrollbar{display:none} header .chips>*{flex:none}
+.updbadge:hover{filter:brightness(1.08)}
+@keyframes updPulse{0%{box-shadow:0 0 0 0 #ff9a1f99}70%{box-shadow:0 0 0 10px #ff9a1f00}100%{box-shadow:0 0 0 0 #ff9a1f00}}
+.updtoast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,#2a2216,#201a10);border:1px solid var(--accent);
+  border-radius:12px;padding:12px 16px;box-shadow:0 14px 40px #000b;font-size:14px;display:flex;gap:12px;align-items:center;animation:updIn .3s ease}
+.updtoast b{color:#fff}
+.updtoast .btn{white-space:nowrap}
 .updbar{position:fixed;left:10px;bottom:64px;width:210px;background:#2a2216;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;z-index:8;
   box-shadow:0 10px 30px #000a;font-size:13px;display:none}
 .updbar.show{display:block;animation:updIn .3s ease}
@@ -3147,17 +3181,28 @@ const IGROTEKA_VERSION = "15.2";
       const r = await fetch(URL_LATEST + "?t=" + Date.now(), {cache:"no-store"}); if(!r.ok) throw 0;
       info = await r.json();
       if(!info.version || !newer(info.version, IGROTEKA_VERSION)){ if(manual) toast("У тебя последняя версия — v" + IGROTEKA_VERSION); return; }
-      let skip = ""; try{ skip = localStorage.getItem(SKIP)||""; }catch(e){}
-      if(!manual && skip===info.version) return;
       show();
     }catch(e){ if(manual) toast("Не удалось проверить обновления — нет интернета?", true); }
   }
+  // v17.5: значок «⬆ Обновление» в шапке — висит, пока не обновишься; один раз всплывает подсказка
+  function badge(){ let el = document.getElementById("updBadge");
+    if(!el){ el = document.createElement("button"); el.id = "updBadge"; el.className = "updbadge"; el.title = "Вышла новая версия Игротеки";
+      const prof = document.querySelector("header .prof"); if(prof) prof.parentNode.insertBefore(el, prof); else document.body.appendChild(el);
+      el.onclick = notes; }
+    return el; }
   function show(){
-    const b = $("#updBar");
-    b.innerHTML = `⬆ Вышла <b>Игротека v${esc(info.version)}</b><div class="bt"><button class="btn primary" id="updGo">Обновить</button><span class="lnk" id="updWhat">что нового</span><span class="lnk" id="updLater" style="margin-left:auto">позже</span></div>`;
-    b.classList.add("show");
-    $("#updGo").onclick = install; $("#updWhat").onclick = notes;
-    $("#updLater").onclick = () => { try{ localStorage.setItem(SKIP, info.version); }catch(e){} b.classList.remove("show"); };
+    const el = badge(); el.innerHTML = `⬆ v${esc(info.version)}`; el.title = `Вышла Игротека v${info.version} — нажми, чтобы посмотреть что нового и обновиться`; el.classList.add("show");
+    let shown = ""; try{ shown = localStorage.getItem(SKIP)||""; }catch(e){}
+    if(shown === info.version) return;              // подсказку по этой версии уже показывали — значок остаётся
+    try{ localStorage.setItem(SKIP, info.version); }catch(e){}
+    const t = document.createElement("div"); t.className = "updtoast";
+    t.innerHTML = `<span style="font-size:22px">⬆</span><div>Вышла <b>Игротека v${esc(info.version)}</b><div style="color:var(--muted);font-size:12.5px;margin-top:2px">Обновиться можно когда удобно — значок вверху</div></div>
+      <button class="btn primary" id="updT1">Что нового</button><button class="btn" id="updT2">Позже</button>`;
+    document.body.appendChild(t);
+    const close = () => t.remove();
+    t.querySelector("#updT1").onclick = () => { close(); notes(); }; t.querySelector("#updT2").onclick = close;
+    setTimeout(close, 15000);
+    try{ SND && SND.notify && SND.notify(false); }catch(e){}
   }
   function notes(){
     $("#updTitle").textContent = `Что нового в v${info.version}`;
@@ -3166,7 +3211,8 @@ const IGROTEKA_VERSION = "15.2";
   }
   async function install(){
     $("#updBack").classList.remove("show");
-    const b = $("#updBar"); b.innerHTML = `⏳ Скачиваю v${esc(info.version)}…<div style="color:var(--muted);font-size:12px;margin-top:4px">Игротека сама закроется и откроется заново. Твои игры и настройки не трогаются.</div>`;
+    const bd = document.getElementById("updBadge"); if(bd) bd.innerHTML = `⏳ Скачиваю…`;
+    const b = $("#updBar"); b.classList.add("show"); b.innerHTML = `⏳ Скачиваю v${esc(info.version)}…<div style="color:var(--muted);font-size:12px;margin-top:4px">Игротека сама закроется и откроется заново. Твои игры и настройки не трогаются.</div>`;
     try{
       await api("/api/update", {method:"POST", body: JSON.stringify({url: info.zip})});
       b.innerHTML = `✓ Ставлю обновление…<div style="color:var(--muted);font-size:12px;margin-top:4px">Через несколько секунд Игротека перезапустится.</div>`;

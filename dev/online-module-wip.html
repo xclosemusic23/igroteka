@@ -47,7 +47,8 @@
 .avpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px;max-height:260px;overflow:auto}
 .avpick div{aspect-ratio:1;border-radius:50%;background:#232731 center 20%/cover no-repeat;cursor:pointer;border:2px solid transparent}
 .avpick div:hover{border-color:var(--accent)}
-.fv-head{display:flex;align-items:center;gap:10px 14px;margin:4px 0 6px;flex-wrap:wrap}
+.fv-head{display:flex;align-items:center;gap:10px 14px;margin:4px 0 6px;flex-wrap:wrap;position:sticky;top:0;z-index:6;padding:8px 10px;margin-left:-10px;margin-right:-10px;
+  background:var(--bg);border-radius:0 0 12px 12px;box-shadow:0 6px 14px -8px #000c}
 .fv-head .av{width:56px;height:56px;font-size:22px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin-top:10px}
 .fcard{position:relative}
@@ -225,7 +226,7 @@ const NET = (() => {
     el.innerHTML = ic + `<div style="flex:1;min-width:0">${html}</div>` + (o.cover ? `<div class="gc" style="background-image:url('${E(o.cover)}')"></div>` : "");
     el.onclick = () => { el.remove(); o.go && o.go(); };
     box.appendChild(el); while(box.children.length > 4) box.firstChild.remove();
-    try{ SND && SND.land && SND.land(); }catch(e){}
+    try{ SND && SND.notify && SND.notify(!!o.msg); }catch(e){}   // v17.5: раньше звал несуществующий SND.land — уведомления были без звука
     setTimeout(() => { el.classList.add("out"); setTimeout(()=>el.remove(), 320); }, o.ms || 7000);
   }
   const friendAv = uid => { const f = friends.get(uid); return f && f.av || ""; };
@@ -410,8 +411,10 @@ const NET = (() => {
     f.msgs = [];
     const u3 = F.onSnapshot(F.query(F.collection(db, "chats", f.pid, "msgs"), F.orderBy("at", "desc"), F.limit(60)), s => {
       const old = new Set(f.msgs.map(x=>x.id)); f.msgs = s.docs.map(x=>({id:x.id, ...x.data({serverTimestamps:"estimate"})})).reverse();
+      // чат открыт, но окно Игротеки свёрнуто/не в фокусе — всё равно звук (v17.5)
+      if(seen && seen.ready && f.msgsLoaded && chatOpenFor(f.uid) && !document.hasFocus() && f.msgs.some(x=>!old.has(x.id) && x.from !== me.uid)) try{ SND.notify(true); }catch(e){}
       if(seen && seen.ready && f.msgsLoaded) for(const x of f.msgs) if(!old.has(x.id) && x.from !== me.uid && !chatOpenFor(f.uid))
-        pop(`💬 <b>${E(f.nick)}</b>: ${E(x.text.length>80 ? x.text.slice(0,80)+"…" : x.text)}`, {av: f.av, go: () => openChat(f.uid)});
+        pop(`💬 <b>${E(f.nick)}</b>: ${E(x.text.length>80 ? x.text.slice(0,80)+"…" : x.text)}`, {av: f.av, msg: true, go: () => openChat(f.uid)});
       f.msgsLoaded = true;
       if(chatOpenFor(f.uid)) markRead(f);
       refresh(); }, e => console.warn("chat", e));
@@ -669,6 +672,10 @@ const NET = (() => {
   /* ---------- полка друга — в основной части Игротеки ---------- */
   let NET_fview = null, shelfCache = {};
   function showFriend(uid){ NET_fview = uid; view.friend = uid; view.form = null; render(); $("main").scrollTop = 0; renderFr(); loadShelf(uid); }
+  // «Моя полка» — всегда все свои игры, без старых фильтров
+  function goMyShelf(){ leaveFriend();
+    Object.assign(ui, {genre:"*", status:"*", src:"", list:"", series:"", q:""}); if(ui.view!=="list") ui.view = "list"; const q = $("#q"); if(q) q.value = "";
+    render(); $("main").scrollTop = 0; }
   function leaveFriend(){ if(!NET_fview) return; NET_fview = null; view.friend = null; view.form = null; if($("#frBack").classList.contains("show")) renderFr(); }
   const K_FVM = "igroteka.fvmode", K_FVS = "igroteka.fvsort";
   function friendSorted(gs){
@@ -886,9 +893,7 @@ const NET = (() => {
     if(t.id==="nfMeNick"){ if(window.openPassport) openPassport(); return; }
     if(t.dataset.pass!==undefined){ if(window.openPassport) openPassport(t.dataset.pass || undefined); return; }
     if(t.dataset.fr){ view.tab = "friends"; view.chat = null; return showFriend(t.dataset.fr); }
-    if(t.dataset.fvback){ leaveFriend(); // «Моя полка» — всегда все свои игры, без старых фильтров
-      Object.assign(ui, {genre:"*", status:"*", src:"", list:"", series:"", q:""}); if(ui.view!=="list") ui.view = "list"; const q = $("#q"); if(q) q.value = "";
-      render(); $("main").scrollTop = 0; return; }
+    if(t.dataset.fvback) return goMyShelf();
     if(t.dataset.form!==undefined){ view.form = t.dataset.form || null; view.tab = "friends"; if(view.form){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); relayout(); } renderFr();
       if(view.form) setTimeout(()=>{ $("#nfBody").scrollTop = 0; $("#nfGame") && $("#nfGame").focus(); },30); return; }
     if(t.dataset.send) return send(t.dataset.send);
@@ -932,7 +937,12 @@ const NET = (() => {
       if(e.target.id==="chatIn" && e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendMsg(); } });
     $("#avFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if(!f) return;
       try{ setAvatar(await fileToAvatar(f)); }catch(er){ toast(er.message, true); } };
-    document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#frBack").classList.contains("show") && !document.querySelector(".back.show")) closePanel(); });
+    // Esc по очереди: открытое окно (его закрывают свои обработчики) → панель «Друзья» → полка друга (v17.5)
+    window.addEventListener("keydown", e => { if(e.key!=="Escape" || e.defaultPrevented) return;
+      if([...document.querySelectorAll('[id$="Back"].show, #launchFx.show')].some(x=>x.id!=="frBack")) return;
+      if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"") && document.activeElement.value) return;
+      if($("#frBack").classList.contains("show")){ closePanel(); e.stopImmediatePropagation(); e.preventDefault(); return; }
+      if(NET_fview){ goMyShelf(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     // любой переход в своей Игротеке (жанры, статусы, поиск) — уходим с полки друга
     for(const sel of ["aside", "#chips", "header .logo"]) document.querySelector(sel).addEventListener("click", e => { if(NET_fview && !e.target.closest("#netFoot")) leaveFriend(); }, true);
     $("#q").addEventListener("input", () => leaveFriend(), true);
