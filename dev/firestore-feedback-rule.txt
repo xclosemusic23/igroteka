@@ -1,0 +1,12 @@
+    // ===== Отзывы разработчику (Игротека v17.5) =====
+    match /feedback/{fid} {
+      function dev() { return request.auth != null && request.auth.token.email != null
+                              && request.auth.token.email.lower() == 'xclosemusic23@gmail.com'; }
+      allow create: if signed() && request.resource.data.uid == me()
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 3000
+        && request.resource.data.status == 'new' && request.resource.data.reply == ''
+        && (!('shot' in request.resource.data) || (request.resource.data.shot is string && request.resource.data.shot.size() < 400000));
+      allow read: if signed() && (dev() || resource.data.uid == me());
+      allow update: if dev() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reply','devAt']);
+      allow delete: if dev();
+    }

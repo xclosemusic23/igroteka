@@ -127,8 +127,35 @@ body.nfp-open header #addBtn,body.nfp-open header .prof{flex:none}
 body.nfp-open .toolbar{flex-wrap:wrap}
 @media (max-width:900px){body.nfp-open .app{padding-right:0}}
 @media (max-width:560px){ .fgm{grid-template-columns:1fr} .fgm .cv{max-width:180px} }
+/* ---------- отзывы разработчику (v17.5) ---------- */
+.netfoot .fbnb{margin-top:2px;font-size:12.5px}
+.avbig.fbbig{border-radius:10px;width:auto;height:auto;max-width:90vw;max-height:82vh;object-fit:contain}
+.fbm{width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column}
+.fbm .fbbody{overflow:auto;padding:14px 20px 18px}
+.fbtypes{display:flex;gap:6px;margin:4px 0 10px}
+.fbtypes button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-weight:600}
+.fbtypes button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;color:var(--accent)}
+.fbm textarea{width:100%;min-height:110px;resize:vertical;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:10px 12px;font:inherit}
+.fbshot{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:12.5px;color:var(--muted)}
+.fbshot img{max-height:70px;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.fbsec{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fbit{border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:11px 13px;margin-bottom:9px}
+.fbit.unread{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.fbit .h{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.fbit .h b{color:var(--text)}
+.fbit .tx{white-space:pre-wrap;margin:7px 0 4px;font-size:13.5px;line-height:1.45}
+.fbit .rp{margin-top:8px;padding:8px 10px;border-left:3px solid var(--accent);background:#0003;border-radius:0 8px 8px 0;font-size:13px;white-space:pre-wrap}
+.fbit .shot{max-width:220px;max-height:130px;border-radius:7px;border:1px solid var(--line);cursor:zoom-in;margin-top:6px;display:block}
+.fbst{padding:2px 8px;border-radius:9px;font-size:11.5px;font-weight:700;background:#ffffff14}
+.fbst.new{background:var(--accent);color:#1a1206} .fbst.ok{background:#3b6fd9;color:#fff} .fbst.work{background:#c28a12;color:#1a1206} .fbst.done{background:var(--done);color:#08210f}
+.fbdev{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.fbdev button{padding:4px 9px;font-size:12px}
+.fbdev textarea{min-height:54px}
+.fbfilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 </style>
 
+<div class="back" id="fbBack"><div class="modal fbm"><h3 id="fbTitle" style="display:flex;align-items:center">✉ Написать разработчику<span style="flex:1"></span><button class="btn" id="fbX" style="padding:4px 10px">✕</button></h3><div class="fbbody" id="fbBody"></div></div></div>
+<input type="file" id="fbFile" accept="image/*" style="display:none">
 <div class="back" id="netBack">
   <div class="modal small-modal" style="width:min(440px,100%)">
     <h3>☁ Игротека в сети</h3>
@@ -236,12 +263,13 @@ const NET = (() => {
   function foot(){
     let el = document.getElementById("netFoot");
     if(!el){ el = document.createElement("div"); el.className = "netfoot"; el.id = "netFoot"; document.querySelector("aside").appendChild(el);
-      el.onclick = e => { if(e.target.closest(".nick") && window.openPassport) return openPassport(); if(!(me && myUser)) return goOnline(); $("#frBack").classList.contains("show") ? closePanel() : openFriends(); }; }
+      el.onclick = e => { if(e.target.closest("[data-fb]")) return openFb(); if(e.target.closest(".nick") && window.openPassport) return openPassport(); if(!(me && myUser)) return goOnline(); $("#frBack").classList.contains("show") ? closePanel() : openFriends(); }; }
     if(!me){ const rn = getS(K_REM,"1")==="1" ? getS(K_NICK,"") : "";
-      el.innerHTML = `<div class="nb" title="${rn ? "Нажми — и ты снова в сети, без пароля" : "Друзья, их полки, советы и вызовы. Необязательно."}"><span class="dot"></span>${rn ? `<span class="nick" style="color:var(--muted)">${E(rn)}</span><span style="font-size:12px">· офлайн — войти</span>` : "☁ Войти в сеть"}</div>`; return; }
+      el.innerHTML = `<div class="nb" title="${rn ? "Нажми — и ты снова в сети, без пароля" : "Друзья, их полки, советы и вызовы. Необязательно."}"><span class="dot"></span>${rn ? `<span class="nick" style="color:var(--muted)">${E(rn)}</span><span style="font-size:12px">· офлайн — войти</span>` : "☁ Войти в сеть"}</div>` + fbRow(); return; }
     if(!myUser){ el.innerHTML = `<div class="nb"><span class="dot"></span>Подключаюсь…</div>`; return; }
     const n = badgeN(), onl = [...friends.values()].filter(isOnline).length;
     el.innerHTML = `<div class="nb">${myUser.av?`<span class="av" style="width:22px;height:22px;background-image:url('${E(myUser.av)}');background-position:center 20%"></span>`:""}<span class="dot on"></span><span class="nick">${E(myUser.nick)}</span><span style="font-size:12px">· друзья${onl?` ${onl} в сети`:""}</span>${n?`<span class="badge">${n}</span>`:""}</div>`;
+    el.insertAdjacentHTML("beforeend", fbRow());
   }
   const badgeN = () => reqIn.filter(r=>r.status==="pending").length + inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch" && x.status==="done").length + chatUnreadAll();
   const isOnline = f => f.status && f.status.lastSeen && (Date.now() - f.status.lastSeen.toMillis()) < ONLINE_MS && !f.status.off;
@@ -366,10 +394,11 @@ const NET = (() => {
     hb = setInterval(() => { pushStatus(); }, 2*60*1000);
     listen();
   }
-  function stopAll(){ unsubs.forEach(f=>{ try{f();}catch(e){} }); unsubs = []; friends.forEach(f=>f.unsub && f.unsub()); friends = new Map();
+  function stopAll(){ unsubs.forEach(f=>{ try{f();}catch(e){} }); unsubs = []; fbList = []; fbReady = false; friends.forEach(f=>f.unsub && f.unsub()); friends = new Map();
     reqIn = reqOut = inbox = outbox = []; clearInterval(hb); hb = null; }
 
   function listen(){
+    try{ fbListen(); }catch(e){ console.warn("feedback", e); }
     const q = (col, field) => F.query(F.collection(db, col), F.where(field, "==", me.uid));
     unsubs.push(F.onSnapshot(q("requests","to"), s => { reqIn = s.docs.map(x=>({id:x.id, ...x.data()})); notifyNew(reqIn.filter(r=>r.status==="pending"), r=>`👋 ${r.fromNick} хочет добавить тебя в друзья`); refresh(); }, onErr));
     unsubs.push(F.onSnapshot(q("requests","from"), s => { reqOut = s.docs.map(x=>({id:x.id, ...x.data()})); refresh(); }, onErr));
@@ -767,7 +796,7 @@ const NET = (() => {
   function bigAvatar(uid){
     const f = uid===me?.uid ? myUser : friends.get(uid); if(!f) return;
     if(!f.av){ toast(`У ${f.nick} нет аватарки`); return; }
-    $("#avBigImg").src = f.av; $("#avBigName").textContent = f.nick; $("#avBigBack").classList.add("show");
+    $("#avBigImg").classList.remove("fbbig"); $("#avBigImg").src = f.av; $("#avBigName").textContent = f.nick; $("#avBigBack").classList.add("show");
   }
 
   /* ---------- чат ---------- */
@@ -939,6 +968,7 @@ const NET = (() => {
       try{ setAvatar(await fileToAvatar(f)); }catch(er){ toast(er.message, true); } };
     // Esc по очереди: открытое окно (его закрывают свои обработчики) → панель «Друзья» → полка друга (v17.5)
     window.addEventListener("keydown", e => { if(e.key!=="Escape" || e.defaultPrevented) return;
+      if($("#fbBack").classList.contains("show")){ closeFb(); e.stopImmediatePropagation(); e.preventDefault(); return; }
       if([...document.querySelectorAll('[id$="Back"].show, #launchFx.show')].some(x=>x.id!=="frBack")) return;
       if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"") && document.activeElement.value) return;
       if($("#frBack").classList.contains("show")){ closePanel(); e.stopImmediatePropagation(); e.preventDefault(); return; }
@@ -948,9 +978,121 @@ const NET = (() => {
     $("#q").addEventListener("input", () => leaveFriend(), true);
   }
 
+
+  /* ---------- ✉ отзывы разработчику (v17.5) ----------
+     feedback/{id}: uid, nick, type(bug|idea|other), text, shot?(jpeg dataURL), ver, skin, at, status(new|ok|work|done), reply, devAt
+     Разработчик — по почте аккаунта (то же в правилах Firestore). */
+  const DEV_MAIL = "xclosemusic23@gmail.com", K_FBSEEN = "igroteka.fbseen";
+  const FBT = {bug:"🐞 Баг", idea:"💡 Идея", other:"💬 Другое"};
+  const FBS = {new:["Новое","new"], ok:["Принято","ok"], work:["В работе","work"], done:["Сделано","done"]};
+  let fbList = [], fbReady = false, fbDraft = {type:"bug", text:"", shot:""}, fbFilter = "all";
+  const isDev = () => !!(me && String(me.email||"").toLowerCase() === DEV_MAIL);
+  const ms = t => (t && t.toMillis) ? t.toMillis() : 0;
+  const fbSeen = () => { try{ return JSON.parse(getS(K_FBSEEN,"{}")) || {}; }catch(e){ return {}; } };
+  function fbUnread(){
+    if(!me) return 0;
+    if(isDev()) return fbList.filter(x=>x.status==="new").length;
+    const sn = fbSeen(); return fbList.filter(x=>ms(x.devAt) && ms(x.devAt) > (sn[x.id]||0)).length;
+  }
+  function fbRow(){ const n = fbUnread();
+    return `<div class="nb fbnb" data-fb="1" title="${isDev() ? "Отзывы игроков" : "Совет, идея или ошибка — напиши, я прочитаю"}">${isDev() ? "📬 Отзывы игроков" : "✉ Написать разработчику"}${n?`<span class="badge">${n}</span>`:""}</div>`; }
+  function fbListen(){
+    const col = F.collection(db, "feedback");
+    const qq = isDev() ? F.query(col, F.orderBy("at","desc"), F.limit(200)) : F.query(col, F.where("uid","==",me.uid));
+    unsubs.push(F.onSnapshot(qq, s => {
+      const prev = new Map(fbList.map(x=>[x.id,x]));
+      fbList = s.docs.map(x=>({id:x.id, ...x.data({serverTimestamps:"estimate"})})).sort((a,b)=>ms(b.at)-ms(a.at));
+      if(fbReady) for(const x of fbList){ const p = prev.get(x.id);
+        if(isDev() && !p && x.uid !== me.uid) pop(`<b>${E(x.nick||"Игрок")}</b>: ${E(FBT[x.type]||"")}<br>${E(String(x.text||"").slice(0,70))}`, {icon:"📬", go: openFb, ms: 10000});
+        if(!isDev() && p && ms(x.devAt) && ms(x.devAt) !== ms(p.devAt)) pop(`Разработчик ${x.reply && x.reply!==p.reply ? "ответил" : "обновил отзыв"}: <b>${E(FBS[x.status]?FBS[x.status][0]:"")}</b>${x.reply?`<br>${E(x.reply.slice(0,70))}`:""}`, {icon:"✉", go: openFb, ms: 10000, msg: true}); }
+      fbReady = true; foot(); if($("#fbBack").classList.contains("show")) fbRender(); }, e => console.warn("feedback", e)));
+  }
+  function openFb(){
+    if(!(me && myUser)){ toast("Написать разработчику можно после входа в сеть — это внизу слева"); return goOnline(); }
+    $("#fbTitle").firstChild.textContent = isDev() ? "📬 Отзывы игроков" : "✉ Написать разработчику";
+    $("#fbBack").classList.add("show"); fbRender();
+    if(!isDev()){ const sn = fbSeen(); fbList.forEach(x=>{ if(ms(x.devAt)) sn[x.id] = ms(x.devAt); }); setS(K_FBSEEN, JSON.stringify(sn)); setTimeout(foot, 50); }
+  }
+  function closeFb(){ $("#fbBack").classList.remove("show"); }
+  const fbDate = t => { const m = ms(t); return m ? new Date(m).toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "только что"; };
+  const fbPill = st => { const v = FBS[st] || FBS.new; return `<span class="fbst ${v[1]}">${v[0]}</span>`; };
+  function fbItem(x){
+    return `<div class="fbit${isDev() && x.status==="new" ? " unread" : ""}" data-fid="${x.id}">
+      <div class="h">${isDev()?`<b>${E(x.nick||"Игрок")}</b> ·`:""} ${E(FBT[x.type]||"")} · ${fbDate(x.at)} ${fbPill(x.status)}<span style="flex:1"></span><span>v${E(x.ver||"?")}${x.skin?" · "+E(x.skin):""}</span></div>
+      <div class="tx">${E(x.text||"")}</div>${x.shot?`<img class="shot" src="${E(x.shot)}" data-fbz="1">`:""}
+      ${x.reply?`<div class="rp"><b>Ответ разработчика:</b> ${E(x.reply)}</div>`:""}
+      ${isDev()?`<div class="fbdev">${Object.entries(FBS).map(([k,v])=>`<button class="btn ${x.status===k?"primary":""}" data-fbst="${k}">${v[0]}</button>`).join("")}
+        <textarea data-fbr placeholder="Ответ игроку (по желанию)">${E(x.reply||"")}</textarea><button class="btn primary" data-fbsend="1">Ответить</button></div>`:""}</div>`;
+  }
+  function fbRender(){
+    const b = $("#fbBody"); let h = "";
+    if(isDev()){
+      const cnt = k => fbList.filter(x=>k==="all"||x.status===k).length;
+      h += `<div class="fbfilter tchips">${[["all","Все"],...Object.entries(FBS).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button data-fbf="${k}" class="${fbFilter===k?"on":""}">${l} ${cnt(k)}</button>`).join("")}</div>`;
+      const ls = fbList.filter(x=>fbFilter==="all"||x.status===fbFilter);
+      h += ls.length ? ls.map(fbItem).join("") : `<div class="nf-empty">Пока пусто</div>`;
+    } else {
+      h += `<div style="color:var(--muted);font-size:13px;line-height:1.45">Нашёл ошибку, есть идея или просто хочешь что-то сказать — напиши. Версия Игротеки и тема прикрепятся сами.</div>
+        <div class="fbtypes">${Object.entries(FBT).map(([k,l])=>`<button data-fbt="${k}" class="${fbDraft.type===k?"on":""}">${l}</button>`).join("")}</div>
+        <textarea id="fbText" maxlength="3000" placeholder="${fbDraft.type==="bug" ? "Что случилось и что ты делал перед этим?" : fbDraft.type==="idea" ? "Что хотелось бы добавить или поменять?" : "Твоё сообщение"}">${E(fbDraft.text)}</textarea>
+        <div class="fbshot">${fbDraft.shot ? `<img src="${E(fbDraft.shot)}" data-fbz="1"><button class="btn" data-fbshotdel="1">Убрать скриншот</button>` : `<button class="btn" data-fbshot="1">📎 Прикрепить скриншот</button><span>или вставь картинку: Ctrl+V</span>`}</div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn primary" id="fbSend">Отправить</button></div>
+        <div class="fbsec">Мои отзывы</div>${fbList.length ? fbList.map(fbItem).join("") : `<div class="nf-empty">Ты ещё ничего не отправлял</div>`}`;
+    }
+    b.innerHTML = h;
+  }
+  // скриншот → jpeg не больше ~350 КБ (лимит документа Firestore 1 МБ)
+  async function fbShrink(file){
+    const url = URL.createObjectURL(file);
+    try{ const img = await new Promise((r,j)=>{ const i = new Image(); i.onload=()=>r(i); i.onerror=j; i.src=url; });
+      let w = Math.min(1400, img.naturalWidth), out = "";
+      for(let q=.78; ; ){ const c = document.createElement("canvas"); c.width = w; c.height = Math.round(img.naturalHeight*w/img.naturalWidth);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL("image/jpeg", q);
+        if(out.length < 350000 || w < 400) break; if(q > .55) q -= .1; else w = Math.round(w*.8); }
+      return out; } finally { URL.revokeObjectURL(url); }
+  }
+  async function fbSend(){
+    const text = ($("#fbText").value||"").trim(); fbDraft.text = text;
+    if(text.length < 3){ toast("Напиши пару слов 🙂", true); return; }
+    const btn = $("#fbSend"); btn.disabled = true; btn.textContent = "Отправляю…";
+    try{
+      const doc = {uid: me.uid, nick: myUser.nick || "", type: fbDraft.type, text, ver: (typeof IGROTEKA_VERSION!=="undefined"?IGROTEKA_VERSION:""),
+        skin: getS("igroteka.skin","classic"), at: F.serverTimestamp(), status: "new", reply: ""};
+      if(fbDraft.shot) doc.shot = fbDraft.shot;
+      await F.addDoc(F.collection(db, "feedback"), doc);
+      fbDraft = {type: fbDraft.type, text: "", shot: ""}; fbRender(); toast("Спасибо! Отзыв отправлен разработчику ✉");
+    }catch(e){ toast("Не отправилось: " + errText(e), true); btn.disabled = false; btn.textContent = "Отправить"; }
+  }
+  async function fbDevSet(id, patch){
+    try{ await F.updateDoc(d("feedback", id), Object.assign(patch, {devAt: F.serverTimestamp()})); }catch(e){ toast("Не сохранилось: " + errText(e), true); }
+  }
+  function fbWire(){
+    $("#fbX").onclick = closeFb;
+    $("#fbBack").addEventListener("mousedown", e => { if(e.target.id==="fbBack") closeFb(); });
+    $("#fbBack").addEventListener("input", e => { if(e.target.id==="fbText") fbDraft.text = e.target.value; });
+    $("#fbBack").addEventListener("click", async e => {
+      const t = e.target;
+      if(t.closest("[data-fbt]")){ fbDraft.text = ($("#fbText")||{}).value ?? fbDraft.text; fbDraft.type = t.closest("[data-fbt]").dataset.fbt; return fbRender(); }
+      if(t.closest("[data-fbshot]")) return $("#fbFile").click();
+      if(t.closest("[data-fbshotdel]")){ fbDraft.text = $("#fbText").value; fbDraft.shot = ""; return fbRender(); }
+      if(t.closest("[data-fbz]")){ const im = $("#avBigImg"); im.classList.add("fbbig"); im.src = t.src; $("#avBigName").textContent = ""; $("#avBigBack").classList.add("show"); return; }
+      if(t.id==="fbSend") return fbSend();
+      if(t.closest("[data-fbf]")){ fbFilter = t.closest("[data-fbf]").dataset.fbf; return fbRender(); }
+      const it = t.closest("[data-fid]"); if(!it || !isDev()) return;
+      if(t.closest("[data-fbst]")) return fbDevSet(it.dataset.fid, {status: t.closest("[data-fbst]").dataset.fbst});
+      if(t.closest("[data-fbsend]")){ const r = it.querySelector("[data-fbr]").value.trim(); const x = fbList.find(y=>y.id===it.dataset.fid);
+        return fbDevSet(it.dataset.fid, {reply: r, status: x && x.status==="new" ? "ok" : (x ? x.status : "ok")}).then(()=>toast("Ответ отправлен")); }
+    });
+    $("#fbFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+      fbDraft.text = ($("#fbText")||{}).value ?? fbDraft.text; try{ fbDraft.shot = await fbShrink(f); fbRender(); }catch(er){ toast("Не получилось открыть картинку", true); } };
+    document.addEventListener("paste", async e => { if(!$("#fbBack").classList.contains("show") || isDev()) return;
+      const it = [...(e.clipboardData||{}).items||[]].find(x=>x.type && x.type.startsWith("image/")); if(!it) return;
+      e.preventDefault(); fbDraft.text = ($("#fbText")||{}).value ?? fbDraft.text; try{ fbDraft.shot = await fbShrink(it.getAsFile()); fbRender(); }catch(er){} });
+  }
+
   /* ---------- старт ---------- */
   function init(){
-    wire(); foot();
+    wire(); fbWire(); foot();
     // полка друзьям обновляется сама после изменений в списке
     const _render = render; render = function(){ const r = _render.apply(this, arguments);
       const h = NET_fview ? friendViewHTML() : null; document.body.classList.toggle("fview", !!h);

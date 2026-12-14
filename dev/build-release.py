@@ -17,6 +17,6 @@ i=out.rindex('</body>'); out=out[:i]+news+'\n'+pp+'\n'+out[i:]
 open(f'/tmp/rel/index-v{ver}.html','w',encoding='utf-8').write(out)
 for i,x in enumerate(re.findall(r'<script>(.*?)</script>',out,re.S)): open(f'/tmp/b{i}.js','w').write(x)
 t=out.replace('  return {init, openLogin, openFriends};','''  window.__T = {friends, view, shelfCache, renderFr, openChat, updateChat, showFriend, openFriendGame, bigAvatar, extendCh,
-    setMe:(u,m)=>{me=u;myUser=m;seen=new Set();seen.ready=true;}, setF:x=>{F=x;}, setBox:(a,b)=>{inbox=a;outbox=b;}, foot};
+    setMe:(u,m)=>{me=u;myUser=m;seen=new Set();seen.ready=true;}, setF:x=>{F=x;}, setBox:(a,b)=>{inbox=a;outbox=b;}, foot, fbListen, openFb, closeFb, getFb:()=>fbList};
   return {init, openLogin, openFriends};''').replace('const TOKEN = "__IGROTEKA_TOKEN__";','const TOKEN = "test";')
 open('/tmp/t/index.html','w',encoding='utf-8').write(t)
