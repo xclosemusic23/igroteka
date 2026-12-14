@@ -1,6 +1,6 @@
 {
-  "version": "17.8",
-  "date": "2026-12-14",
-  "notes": "• v17.8 — в шапке заряд Bluetooth-клавиатуры, мыши, наушников и геймпада DualSense; напоминание, когда заряд ниже 20% (порог — в ⚙ → Вид и звук).",
-  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.8.zip"
+  "version": "17.8.1",
+  "date": "2026-12-15",
+  "notes": "• v17.8.1 — исправлена лавина «прошёл…» в чате (после обновления в чат уходили все пройденные игры разом); кнопка «🧹 Удалить их» для уже пришедшей лавины; в чате «⬆ Показать раньше».",
+  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.8.1.zip"
 }
