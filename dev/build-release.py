@@ -11,7 +11,7 @@ import base64
 cm=open(d+'cards-module.html',encoding='utf-8').read()
 fr={k:'data:image/webp;base64,'+base64.b64encode(open(d+'cards/frame-'+k+'.webp','rb').read()).decode() for k in ['common','rare','epic','plat','ch']}
 cm=cm.replace('__CARD_FRAMES__',json.dumps(fr)).replace('__CARD_FONT__',base64.b64encode(open(d+'cards/montserrat-italic.woff','rb').read()).decode())
-sk=open(d+'skins-module.html',encoding='utf-8').read().replace('__TERRA_BG__','data:image/webp;base64,'+base64.b64encode(open(d+'cards/skin-terraria-bg.webp','rb').read()).decode())
+sk=open(d+'skins-module.html',encoding='utf-8').read().replace('__TERRA_BG__','data:image/webp;base64,'+base64.b64encode(open(d+'cards/skin-terraria-bg.webp','rb').read()).decode()).replace('__PS1_CASE__','data:image/webp;base64,'+base64.b64encode(open(d+'cards/ps1-case.webp','rb').read()).decode())
 pp=pp+'\n'+cm+'\n'+sk
 i=out.rindex('</body>'); out=out[:i]+news+'\n'+pp+'\n'+out[i:]
 open(f'/tmp/rel/index-v{ver}.html','w',encoding='utf-8').write(out)
