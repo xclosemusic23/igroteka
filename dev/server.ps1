@@ -370,6 +370,17 @@ function Handle($req) {
         $script:scanProc = Start-Process 'powershell.exe' -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', "`"$scan`"", '-Silent' -WindowStyle Hidden -PassThru
         Log 'scan started'; SendJson $st @{ ok = $true }; return
       }
+      '/api/battery' {
+        # v17.8: заряд Bluetooth-устройств; опрос Windows — отдельным процессом, чтобы сервер не подвисал
+        $bf = Join-Path $data 'battery.json'
+        $old = -not (Test-Path $bf) -or (((Get-Date) - (Get-Item $bf).LastWriteTime).TotalSeconds -gt 50)
+        if ($old -and -not ($script:batProc -and -not $script:batProc.HasExited)) {
+          $bs = Join-Path $PSScriptRoot 'battery.ps1'
+          if (Test-Path $bs) { $script:batProc = Start-Process 'powershell.exe' -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', "`"$bs`"" -WindowStyle Hidden -PassThru }
+        }
+        if (Test-Path $bf) { Send $st '200 OK' 'application/json; charset=utf-8' ([IO.File]::ReadAllBytes($bf)) } else { SendText $st '200 OK' '{"devices":[],"pending":true}' 'application/json; charset=utf-8' }
+        return
+      }
       '/api/scan-status' {
         $running = [bool]($script:scanProc -and -not $script:scanProc.HasExited)
         $ra = Get-RAKey
@@ -521,7 +532,7 @@ function Handle($req) {
   $full = [IO.Path]::GetFullPath((Join-Path $root ($rel -replace '/', '\')))
   if (-not $full.StartsWith($root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $full -PathType Leaf)) { SendText $st '404 Not Found' 'не найдено'; return }
   $rel = $full.Substring($root.TrimEnd('\').Length + 1).Replace('\', '/')
-  if ($rel -match '(?i)^(tools/|data/savebackups|data/(igroteka\.json|prefs\.json|pc-games\.js|playtime\.json|backups/|server\.log|.*\.tmp$))') { SendText $st '403 Forbidden' 'нет доступа'; return }
+  if ($rel -match '(?i)^(tools/|data/savebackups|data/(igroteka\.json|prefs\.json|pc-games\.js|playtime\.json|battery\.json|backups/|server\.log|.*\.tmp$))') { SendText $st '403 Forbidden' 'нет доступа'; return }
   $ext = [IO.Path]::GetExtension($full).ToLower()
   $ct = $types[$ext]; if (-not $ct) { $ct = 'application/octet-stream' }
   if ($rel -eq 'index.html' -or $rel -eq 'prefs-export.html') {

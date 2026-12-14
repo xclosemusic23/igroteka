@@ -56,6 +56,24 @@ body.skin-ps1 .prof-btn{align-self:center;height:34px;box-sizing:border-box;padd
 .prog-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
 .prog-tabs button{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700;cursor:pointer}
 .prog-tabs button.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+/* v17.8: заряд Bluetooth-устройств в шапке */
+.bat-row{display:flex;gap:6px;margin-right:8px;flex:none;align-items:center}
+.bat-ic{height:30px;padding:0 9px;border-radius:15px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:default}
+.bat-ic .bar{width:18px;height:9px;border:1.5px solid currentColor;border-radius:2px;position:relative;opacity:.85}
+.bat-ic .bar::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:3px;background:currentColor;border-radius:0 1px 1px 0}
+.bat-ic .bar i{position:absolute;left:1px;top:1px;bottom:1px;background:#5fd17a;border-radius:1px}
+.bat-ic.mid .bar i{background:#f2c12e}
+.bat-ic.low{border-color:#ff5a4f;color:#ff8a80}
+.bat-ic.low .bar i{background:#ff5a4f}
+.bat-ic.off{opacity:.45}
+body.skin-ps1 .bat-ic{border-radius:3px;background:linear-gradient(180deg,#eeeeee,#c9c9c9);border:2px solid #8f8f8f;color:#1c1c1c}
+body.no-bat .bat-row{display:none}
+.batpop{position:fixed;right:18px;bottom:18px;z-index:9999;max-width:340px;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid #ff5a4f;box-shadow:0 12px 32px #000a;color:var(--text);font-size:14px;display:flex;gap:12px;align-items:center;transform:translateY(20px);opacity:0;transition:.25s}
+.batpop.show{transform:none;opacity:1}
+.batpop b{display:block;margin-bottom:2px}
+.batpop .x{margin-left:auto;cursor:pointer;opacity:.6;font-size:16px}
+.setm .set-pane .set-row{display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:14px}
+.setm .set-pane .set-row select{margin-left:auto;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
 </style>
 <div class="back" id="setBack"><div class="modal setm">
   <h3 style="display:flex;align-items:center">⚙ Настройки<span style="flex:1"></span><span class="set-ver" id="setVer"></span><button class="btn" id="setX" style="padding:4px 10px;margin-left:10px">✕</button></h3>
@@ -99,6 +117,21 @@ body.skin-ps1 .prof-btn{align-self:center;height:34px;box-sizing:border-box;padd
     cb.onchange = () => { try{ localStorage.setItem("igroteka.contHide", cb.checked ? "" : "1"); }catch(e){}
       applyContHide(); try{ SND.press(); }catch(e){} try{ window.render(); }catch(e){} };
     applyContHide();
+    // заряд устройств (v17.8)
+    const bt = document.createElement("label"); bt.className = "g set-tg";
+    bt.innerHTML = `<input type="checkbox" id="batShowCb"> Показывать заряд Bluetooth-клавиатуры, мыши и наушников в шапке`;
+    bt.addEventListener("click", e => e.stopPropagation());
+    const br = document.createElement("div"); br.className = "set-row";
+    br.innerHTML = `🔋 Предупреждать, когда заряд ниже <select id="batLowSel">${[10,15,20,25,30,40,50].map(v=>`<option value="${v}">${v}%</option>`).join("")}</select>`;
+    br.addEventListener("click", e => e.stopPropagation());
+    const bn = document.createElement("div"); bn.className = "set-note";
+    bn.textContent = "Заряд берётся из Windows — тот же, что в «Параметры → Bluetooth и устройства». Если там процентов нет, устройство свой заряд не сообщает. Геймпады — позже.";
+    lookP.appendChild(bt); lookP.appendChild(br); lookP.appendChild(bn);
+    const bcb = bt.querySelector("input"); bcb.checked = BAT.shown();
+    bcb.onchange = () => { try{ localStorage.setItem("igroteka.batShow", bcb.checked ? "" : "0"); }catch(e){} BAT.apply(); try{ SND.press(); }catch(e){} };
+    const bsel = br.querySelector("select"); bsel.value = String(BAT.low());
+    bsel.onchange = () => { try{ localStorage.setItem("igroteka.batLow", bsel.value); }catch(e){} BAT.warned = {}; BAT.draw(); BAT.check(); };
+    BAT.start();
     ["restoreListBtn","exportBtn","importBtn","importFile"].forEach(id=>mv(id,"data"));
     ["newsBtn","updCheck","helpBtn"].forEach(id=>mv(id,"about"));
     // заголовки пустых блоков убираем
@@ -158,6 +191,39 @@ body.skin-ps1 .prof-btn{align-self:center;height:34px;box-sizing:border-box;padd
   }catch(e){} }
   // полоса «Продолжить» и вкладки «Прогресс» — после каждой перерисовки
   const home = () => (!ui.view || ui.view==="list") && ui.genre==="*" && ui.status==="*" && !ui.src && !ui.list && !ui.series && !(g$("q")||{}).value && !document.body.classList.contains("fview");
+  // ---------- заряд Bluetooth-устройств (v17.8) ----------
+  const BAT = {
+    devs: [], warned: {}, timer: null,
+    shown(){ try{ return localStorage.getItem("igroteka.batShow")!=="0"; }catch(e){ return true; } },
+    low(){ let v = 20; try{ v = parseInt(localStorage.getItem("igroteka.batLow")||"20",10); }catch(e){} return v>0 && v<100 ? v : 20; },
+    icon(n){ n = String(n||"").toLowerCase();
+      if(/keyboard|клав|\bkb\b|keys/.test(n)) return "⌨";
+      if(/mouse|мыш|\bmx\b/.test(n)) return "🖱";
+      if(/controller|gamepad|dualsense|геймпад/.test(n)) return "🎮";
+      if(/head|bud|airpod|наушн|\bear|wh-|wf-|jbl/.test(n)) return "🎧";
+      return "🔋"; },
+    apply(){ document.body.classList.toggle("no-bat", !this.shown()); const c = g$("batShowCb"); if(c) c.checked = this.shown(); if(this.shown()) this.poll(); },
+    row(){ let r = g$("batRow"); if(r) return r; const first = g$("hdrNews") || g$("setBtn") || document.querySelector("header .prof"); if(!first) return null;
+      r = document.createElement("div"); r.className = "bat-row"; r.id = "batRow"; first.parentNode.insertBefore(r, first); return r; },
+    draw(){ const r = this.row(); if(!r) return; const low = this.low();
+      r.innerHTML = this.devs.map(d => { const p = Math.max(0, Math.min(100, d.pct|0)); const cls = p<=low ? "low" : (p<=40 ? "mid" : "");
+        return `<span class="bat-ic ${cls}${d.ok===false?" off":""}" title="${esc(d.name)} — ${p}%${d.ok===false?" (сейчас не подключено — последнее известное значение)":""}">${this.icon(d.name)}<span class="bar"><i style="width:${Math.round(p*0.13)}px"></i></span>${p}%</span>`; }).join(""); },
+    async poll(){ if(!this.shown()) return; let r; try{ r = await api("/api/battery"); }catch(e){ return; }
+      if(!r || !Array.isArray(r.devices)) return;
+      if(r.pending){ setTimeout(()=>this.poll(), 8000); }
+      this.devs = r.devices; this.draw(); this.check(); },
+    check(){ const low = this.low();
+      for(const d of this.devs){ if(d.ok===false) continue; const p = d.pct|0;
+        if(p <= low && !this.warned[d.id]){ this.warned[d.id] = 1; this.pop(d); }
+        else if(p > low + 5) delete this.warned[d.id]; } },
+    pop(d){ const el = document.createElement("div"); el.className = "batpop";
+      el.innerHTML = `<span style="font-size:26px">${this.icon(d.name)}</span><div><b>Заряд заканчивается — ${d.pct|0}%</b>${esc(d.name)}: пора поставить на зарядку</div><span class="x">✕</span>`;
+      el.querySelector(".x").onclick = () => el.remove(); document.body.appendChild(el);
+      requestAnimationFrame(()=>el.classList.add("show")); setTimeout(()=>{ el.classList.remove("show"); setTimeout(()=>el.remove(), 400); }, 12000);
+      try{ SND.notify(false); }catch(e){} },
+    start(){ this.apply(); clearInterval(this.timer); this.timer = setInterval(()=>this.poll(), 60000); }
+  };
+  window.IGRO_BAT = BAT;
   const contHidden = () => { try{ return localStorage.getItem("igroteka.contHide")==="1"; }catch(e){ return false; } };
   const applyContHide = () => { document.body.classList.toggle("no-cont", contHidden()); const cb = g$("contShowCb"); if(cb) cb.checked = !contHidden(); };
   window.addEventListener("storage", applyContHide);
