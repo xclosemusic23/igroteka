@@ -499,6 +499,9 @@ textarea{resize:vertical;min-height:110px}
 .spine:hover,.spine:focus{transform-style:preserve-3d;transition:transform .12s ease-out}
 .spine.lean-l,.spine.lean-r{transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
 .shelf{content-visibility:auto;contain-intrinsic-size:auto 420px}  /* полки за пределами экрана не рисуются */
+.poster img.wide{object-fit:contain;z-index:1;position:relative}
+.poster.haswide > :not(img){z-index:2}
+.poster.haswide::after{content:"";position:absolute;inset:-10%;background:var(--wbg) center/cover;filter:blur(14px) brightness(.55);z-index:0}
 </style>
 </head>
 <body>
@@ -1053,8 +1056,31 @@ function coverList(g){
 window.nextCover = img => {
   const rest = (img.dataset.rest||"").split("\n").filter(Boolean);
   if(rest.length){ img.dataset.rest = rest.slice(1).join("\n"); img.src = rest[0]; }
-  else { img.nextElementSibling.style.display=""; img.remove(); }
+  else { const card = img.closest("[data-id]"); img.nextElementSibling.style.display=""; img.remove();
+    if(card) fixSteamCover(card.dataset.id); }
 };
+// v17.7.2: у новых игр Steam картинки лежат по адресам с хешем — стандартные адреса дают 404.
+// Тогда спрашиваем у Steam настоящую ссылку на обложку (через свой прокси) и запоминаем её в игре.
+const _coverAsked = new Set(); let _coverQ = Promise.resolve();
+// широкая картинка (шапка Steam) в вертикальной карточке — показываем целиком на размытом фоне, а не обрезаем
+document.addEventListener("load", e => { const im = e.target;
+  if(!im || im.tagName!=="IMG" || !im.parentNode || !im.parentNode.classList || !im.parentNode.classList.contains("poster")) return;
+  if(im.naturalWidth && im.naturalWidth/im.naturalHeight > 1.15 && !document.body.classList.contains("skin-ps1")){
+    im.classList.add("wide"); im.parentNode.style.setProperty("--wbg", `url("${(im.currentSrc||im.src).replace(/"/g,"%22")}")`); im.parentNode.classList.add("haswide"); } }, true);
+function fixSteamCover(id){
+  const g = lib.games.find(x=>x.id===id); if(!g || !g.steam || g.coverUrl || g.coverFile || _coverAsked.has(id) || g.coverTried===g.steam) return;
+  _coverAsked.add(id);
+  _coverQ = _coverQ.then(async () => {
+    try{
+      const j = await proxy(`https://store.steampowered.com/api/appdetails?appids=${g.steam}&filters=basic`);
+      const dd = j && j[g.steam] && j[g.steam].success && j[g.steam].data;
+      g.coverTried = g.steam;
+      if(dd && dd.header_image){ g.coverUrl = dd.header_image; persist(); render(); }
+      else persist();
+    }catch(e){}
+    await new Promise(r=>setTimeout(r, 700));   // не дёргать Steam слишком часто
+  });
+}
 function parseLink(text){
   text=(text||"").trim(); if(!/^https?:\/\//i.test(text)) return null;
   const m=text.match(/store\.steampowered\.com\/app\/(\d+)/i) || text.match(/steam\/apps\/(\d+)\//i);
