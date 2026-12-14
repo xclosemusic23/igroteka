@@ -17,7 +17,9 @@
   отдельный скрытый процесс); server.ps1 /api/battery (запускает battery.ps1, если json старше 50 с; data/battery.json закрыт от чтения).
   menu-module: BAT (опрос раз в 60 с, значки .bat-ic перед 📰, красный ≤ порога, жёлтый ≤40%, серый — не подключено;
   всплывашка .batpop 12 с + SND.notify один раз до подъёма выше порог+5); ⚙ → Вид и звук: галочка + порог (igroteka.batShow/batLow в prefs.json).
-НЕ проверено: PowerShell-часть (на Linux не запустить) — проверяет Илья. Бэкапы у Ильи: index-v17.7.3-backup.html, tools\server-v17.7.3-backup.ps1.
+ПРОВЕРЕНО у Ильи 14.12: AULA-F75 по Bluetooth — 100% (на 2.4G-приёмнике 3554:FA09 Windows заряд не знает — Илья переподключил по BT);
+  DualSense по проводу — 100% ⚡ (HID-отчёт 0x01, байт 53). DualSense по Bluetooth (отчёт 0x31, байт 54, запрос feature 0x05) — НЕ проверен.
+  DualSense читается в battery.ps1 через Add-Type C# (IgroHid) — exe для этого НЕ нужен. Xbox (XInput) — позже. Бэкапы у Ильи: index-v17.7.3-backup.html, tools\server-v17.7.3-backup.ps1.
 В релизный zip ДОБАВИТЬ tools/battery.ps1 и новый tools/server.ps1 (в прошлых zip берутся из старого архива!).
 Шаг 2 (позже, вместе с пересборкой exe): DualSense (HID-отчёт), Xbox (XInput), «⚡ заряжается».
 
