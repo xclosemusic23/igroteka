@@ -1052,7 +1052,6 @@ function ownedSet(inst){
 let _inst = null, _owned = null;
 const SRC = {
   pc:    ["💻 Установлено на ПК", g=>_inst.has(g.id)],
-  owned: ["🛒 Куплено, не установлено", g=>_owned.has(g.id)],
   steam: ["🟦 Steam",            g=>!!appidOf(g) && !(g.launch && !/^[a-z]+:\/\//i.test(g.launch))],
   other: ["🏴 Порты и скачанные", g=>!!(g.statKey || (g.launch && !/^[a-z]+:\/\//i.test(g.launch)))],
   none:  ["☁ Не установлено",    g=>!_inst.has(g.id)],
