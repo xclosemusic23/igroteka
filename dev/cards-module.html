@@ -254,7 +254,7 @@
     const _persist = persist;
     persist = async function(){ const r = await _persist.apply(this, arguments); try{ if(sync()) await _persist(); mark(); setTimeout(tryReveal, 900); }catch(e){} return r; };
     // первый запуск: дождаться загрузки списка
-    const wait = setInterval(()=>{ if(typeof store!=="undefined" && store && store.libs && lib && lib.games){ clearInterval(wait); if(sync()) _persist(); mark(); setTimeout(tryReveal, 2500); } }, 700);
+    const wait = setInterval(()=>{ if(window.libReady && typeof store!=="undefined" && store && store.libs && lib && lib.games){ clearInterval(wait); if(sync()) _persist(); mark(); setTimeout(tryReveal, 2500); } }, 700);
     setInterval(()=>{ if(lib && lib.cards) tryReveal(); }, 5000);
   }
   window.CARDS = {sync, rarOf, openAlbum, cardHTML, fit};

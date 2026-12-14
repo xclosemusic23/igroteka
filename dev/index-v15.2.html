@@ -794,6 +794,9 @@ let store = null;               // {version:2, profiles:[], current, libs:{id: l
 let profiles=[{id:"main", name:"Мой список"}], cur="main";
 let saving = Promise.resolve();
 async function persist(){
+  // v17.7.1: защита от гонки при запуске — пока настоящий список не загружен, ничего не сохраняем
+  // (раньше модуль карточек успевал сохранить стартовый список-пример поверх настоящего)
+  if(!window.libReady || !store || !store.libs) return saving;
   if(lib.awards && !persist._in){ persist._in=true; try{ checkAwards(); } finally { persist._in=false; } }
   store.libs[cur]=lib; store.profiles=profiles; store.current=cur;
   const body = JSON.stringify(store);
@@ -988,6 +991,7 @@ async function loadProfileData(){
   lib = store.libs[cur];
   if(!lib || !lib.games) lib = {version:1, genres:[...DEFAULT_GENRES], games:[]};
   store.libs[cur] = lib;
+  window.libReady = true;   // v17.7.1: до этого момента в lib лежит стартовый список-пример — сохранять его нельзя
 }
 const DEFAULT_GENRES = (window.LIBRARY && window.LIBRARY.genres) || ["Экшн","Шутеры","РПГ","Гонки"];
 function renderProfile(){
