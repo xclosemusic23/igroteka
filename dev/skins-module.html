@@ -214,7 +214,9 @@ body.skin-ps1 .poster::before{display:none}
 body.skin-ps1 .poster::after{inset:0;background:url("__PS1_CASE__") 0 0/100% 100% no-repeat;z-index:3}
 body.skin-ps1 .poster img,body.skin-ps1 .poster .ps1bg,body.skin-ps1 .ph,body.skin-ps1 .hover{left:var(--wl);top:var(--wt);width:var(--ww);height:var(--wh);right:auto;bottom:auto;border-radius:0}
 body.skin-ps1 .poster .ps1bg{transform:none;clip-path:inset(0)}
-body.skin-ps1 .hover{z-index:6}
+body.skin-ps1 .hover{z-index:6;left:0;top:0;width:100%;height:auto;min-height:100%;box-shadow:0 12px 26px rgba(0,0,0,.6)}
+/* высокие обложки (Steam 2:3) — по ширине окна, низ/верх чуть обрезаются; широкие — целиком */
+body.skin-ps1 .poster img.fitw{object-fit:cover;object-position:center 30%}
 body.skin-ps1 .poster .rate,body.skin-ps1 .poster .nowtag{left:calc(var(--wl) + 5px);top:calc(var(--wt) + 5px);z-index:5}
 body.skin-ps1 .poster .badge,body.skin-ps1 .poster .sale-badge{right:calc(100% - var(--wl) - var(--ww) + 5px);top:calc(var(--wt) + 5px)}
 body.skin-ps1 .card::before{aspect-ratio:1.19}
@@ -335,6 +337,8 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
       const p = im.parentNode; let bg = p.querySelector(".ps1bg");
       if(!bg){ bg = document.createElement("div"); bg.className = "ps1bg"; p.insertBefore(bg, im); }
       const u = im.currentSrc || im.src; if(u && bg.dataset.u !== u){ bg.dataset.u = u; bg.style.backgroundImage = `url("${u.replace(/"/g,"%22")}")`; }
+      const fit = () => { if(im.naturalWidth) im.classList.toggle("fitw", im.naturalWidth/im.naturalHeight < 0.95); };
+      if(im.complete) fit(); else if(!im.dataset.fitw){ im.dataset.fitw = 1; im.addEventListener("load", fit); }
     } }
   function hero_(){
     if(typeof lib==="undefined" || !lib.games) return;
