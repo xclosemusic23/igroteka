@@ -407,7 +407,7 @@ function Handle($req) {
       '/api/dbbackups' {
         $files = @()
         foreach ($d in @((Join-Path $data 'backups\start'), (Join-Path $data 'backups'))) { if (Test-Path $d) { $files += @(Get-ChildItem -LiteralPath $d -Filter 'igroteka-*.json' -File) } }
-        $list = @($files | Sort-Object LastWriteTime -Descending | ForEach-Object { Db-Info $_.FullName })
+        $list = @($files | Where-Object { $_.Name -notlike '*broken*' } | Sort-Object LastWriteTime -Descending | ForEach-Object { Db-Info $_.FullName })
         SendJson $st @{ list = $list }; return
       }
       '/api/dbrestore' {
