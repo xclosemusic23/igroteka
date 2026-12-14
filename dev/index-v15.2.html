@@ -760,7 +760,8 @@ const STATUS = {
 const today = () => new Date().toISOString().slice(0,10);
 const fmtD = d => d ? d.split("-").reverse().join(".") : "";
 const $ = s => document.querySelector(s);
-let lib = window.LIBRARY || {version:1, genres:[], games:[]};
+// v17.8.2: до загрузки — пустой список (раньше тут был стартовый пример window.LIBRARY, и при сбое он выглядел как «твой» список)
+let lib = {version:1, genres:[...((window.LIBRARY && window.LIBRARY.genres) || [])], games:[]};
 let ui = {genre:"*", status:"*", q:"", sort:"order", size:170, series:""};
 function allSeries(){ const m=new Map(); for(const g of lib.games){ const s=(g.series||"").trim(); if(s && !m.has(s.toLowerCase())) m.set(s.toLowerCase(), s); } return [...m.values()].sort((a,b)=>a.localeCompare(b,"ru")); }
 const inSeries = (g,s) => (g.series||"").trim().toLowerCase()===String(s).toLowerCase();
@@ -836,11 +837,17 @@ async function restoreList(){
 }
 async function loadAll(){
   if(!SERVER){ document.body.innerHTML = `<div style="padding:60px;text-align:center;font-size:16px;line-height:1.6">Игротеку нужно запускать через <b>Igroteka.bat</b><br>или ярлык «Игротека» на рабочем столе.</div>`; throw new Error("no-server"); }
-  store = await api("/api/data");
-  // v17.5: файл мог быть на миг недоступен (запись/антивирус) — перепроверяем, прежде чем запускать мастер первого запуска,
-  // иначе мастер перезапишет настоящий список (так случилось 14.12)
-  for(let i=0; i<4 && (!store || !store.libs); i++){ await new Promise(r=>setTimeout(r,600)); store = await api("/api/data").catch(()=>null); }
-  if(!store || !store.libs){ store = await firstRun(); }
+  // v17.5/v17.8.2: сервер мог на миг не ответить (запуск, антивирус) — повторяем; при ОШИБКЕ мастер не запускаем,
+  // а показываем окно «Не получилось загрузить список» (иначе мастер/пример выглядят как подмена списка)
+  let lastErr = null, gotAnswer = false;
+  const tryData = async()=>{ try{ const r = await api("/api/data"); gotAnswer = true; lastErr = null; return r; }catch(e){ lastErr = e; return null; } };
+  store = await tryData();
+  const waits = [600, 1200, 2000, 3000];
+  for(let i=0; i<waits.length && (!store || !store.libs); i++){ await new Promise(r=>setTimeout(r,waits[i])); store = await tryData(); }
+  if(!store || !store.libs){
+    if(!gotAnswer || lastErr) throw Object.assign(new Error(lastErr ? lastErr.message : "сервер не ответил"), {loadFail:true});
+    store = await firstRun();
+  }
   profiles = store.profiles && store.profiles.length ? store.profiles : profiles;
   cur = profiles.some(x=>x.id===store.current) ? store.current : profiles[0].id;
   await loadPC(); await loadPT();
@@ -2589,7 +2596,27 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Enter" && e.ctrlKey && $("#editBack").classList.contains("show")) saveEditor();
 });
 
-loadAll().then(async()=>{ renderProfile(); render(); setTimeout(()=>{ if(lib.games.some(g=>g.status==="wish")) loadCatalog(false).catch(()=>{}); }, 4000); if(wiz.after) await afterWizard(); else { await autoUnstarted(); openImport(true); } }).catch(e=>console.warn(e));
+// v17.8.2: запуск с экраном «Загрузка…» и окном ошибки вместо стартового примера
+function bootBox(html){ let b = document.getElementById("bootBox");
+  if(!html){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement("div"); b.id = "bootBox"; b.style.cssText = "position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:var(--bg,#14161c);color:var(--text,#eee);font-size:15px;text-align:center;line-height:1.6"; document.body.appendChild(b); }
+  b.innerHTML = html; }
+let bootPing = null;
+function boot(){
+  bootBox(`<div><div style="font-size:34px">📚</div><b>Загрузка…</b><div style="color:var(--muted,#999);font-size:13px">Игротека открывает твой список</div></div>`);
+  // пока окно открыто — сервер должен знать, что мы живы (иначе через минуту он выключается сам)
+  if(SERVER && !bootPing) bootPing = setInterval(()=>{ fetch("/api/ping", {headers:{"X-Igroteka": TOKEN}}).catch(()=>{}); }, 20000);
+  loadAll().then(async()=>{ bootBox(null); renderProfile(); render(); setTimeout(()=>{ if(lib.games.some(g=>g.status==="wish")) loadCatalog(false).catch(()=>{}); }, 4000); if(wiz.after) await afterWizard(); else { await autoUnstarted(); openImport(true); } })
+  .catch(e=>{ console.warn(e); if(e && e.message==="no-server") return;
+    if(window.libReady){ bootBox(null); return; }   // список уже загружен — ошибка где-то дальше, экран не закрываем
+    bootBox(`<div style="max-width:460px;padding:26px 30px;border:1px solid var(--line,#444);border-radius:14px;background:var(--panel,#1d2029)">
+      <div style="font-size:34px">⚠️</div><h2 style="margin:6px 0 8px">Не получилось загрузить список</h2>
+      <p style="color:var(--muted,#aaa);font-size:13.5px;margin:0 0 6px">Твои игры в безопасности — Игротека их не меняла.<br>Сервер Игротеки не ответил: ${esc(String(e && e.message || e))}</p>
+      <p style="color:var(--muted,#aaa);font-size:13px;margin:0 0 16px">Если не поможет — закрой Игротеку и открой снова (или «Перезапустить Игротеку.bat» в её папке).</p>
+      <button class="btn primary" id="bootRetry">↻ Повторить</button></div>`);
+    document.getElementById("bootRetry").onclick = boot; });
+}
+boot();
 </script>
 <!-- ===================== ОНЛАЙН (v14): вход, друзья, советы, вызовы ===================== -->
 <style>
