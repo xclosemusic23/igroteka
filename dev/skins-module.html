@@ -418,7 +418,7 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
     hero.innerHTML = `<div class="coin" title="Опыт игрового паспорта"><i></i>${xp.toLocaleString("ru")}</div><div class="sep"></div>
       <div title="Пройдено ${done} из ${n}"><span class="lab">ПРОЙДЕНО ${done} ИЗ ${n}</span><div class="hearts">${Array.from({length:10},(_,i)=>`<span class="${i<hf?"":"e"}">❤</span>`).join("")}</div></div><div class="sep"></div>
       <div title="Средний процент достижений"><span class="lab">ДОСТИЖЕНИЯ ${Math.round(ap*100)}%</span><div class="stars">${Array.from({length:10},(_,i)=>`<span class="${i<sf?"":"e"}">★</span>`).join("")}</div></div>
-      <div class="rt"><span>Игры: <b>${n}</b></span><span title="${fr ? `Друзей: ${fr}, сейчас в сети: ${fon}` : "Друзья — внизу слева"}">Друзья: <b>${fr}</b>${fr ? ` <i class="dotg${fon?"":" off"}"></i>${fon?` <small>${fon} в сети</small>`:""}` : ""}</span></div>`;
+      <div class="rt"><span>Игры: <b>${n}</b></span><span title="${fr ? `Всего друзей: ${fr}` : "Друзья — внизу слева"}">Друзья онлайн: <b>${fon}</b> <i class="dotg${fon?"":" off"}"></i></span></div>`;
     hero.style.display = (typeof ui!=="undefined" && ui.view==="stats") ? "none" : "";
   }
   // v17.5: здесь есть своя функция render() (окно тем), поэтому оборачиваем общую — window.render (раньше плашка не обновлялась)
