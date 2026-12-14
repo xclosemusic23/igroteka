@@ -190,7 +190,10 @@ body.skin-ps1 .poster::after{content:"";position:absolute;inset:0;z-index:3;poin
 body.skin-ps1 .poster img,body.skin-ps1 .ph,body.skin-ps1 .hover{left:13%}
 body.skin-ps1 .poster{z-index:1}
 body.skin-ps1 .card:hover{z-index:3}
-body.skin-ps1 .poster img{position:absolute;top:0;width:87%;height:100%;object-fit:cover;object-position:center}
+body.skin-ps1 .poster img{position:absolute;top:0;width:87%;height:100%;object-fit:contain;object-position:center;z-index:1}
+/* v17.5: обложка целиком (любые пропорции — PS1, Steam, свои), пустое место заполняет размытая копия */
+body.skin-ps1 .poster .ps1bg{position:absolute;left:13%;top:0;width:87%;height:100%;z-index:0;background-size:cover;background-position:center;filter:blur(9px) brightness(.5) saturate(1.2);transform:scale(1.15)}
+body.skin-ps1 .poster .rate,body.skin-ps1 .poster .nowtag{left:calc(13% + 6px);z-index:4}
 body.skin-ps1 .card{transition:transform .2s}
 body.skin-ps1 .card::after{content:"";position:absolute;right:-18%;top:6%;width:72%;aspect-ratio:1;border-radius:50%;z-index:0;opacity:0;transform:translateX(-30%) rotate(0);transition:all .35s;
   background:radial-gradient(circle,#ddd 0 8%,#888 9% 11%,transparent 12%),conic-gradient(from 0deg,#d9d9d9,#fff,#b7c7ff,#ffd6f0,#fff,#cfcfcf,#e8ffe0,#fff,#d9d9d9)}
@@ -316,8 +319,15 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   const hero = document.createElement("div"); hero.className = "sk-hero"; hero.id = "skHero";
   const tb = $("#toolbar"); if(tb) tb.parentNode.insertBefore(hero, tb);
   const nw = (n,a,b,c) => n%10===1&&n%100!==11 ? a : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? b : c;
+  function ps1Covers(){
+    for(const im of document.querySelectorAll("#content .poster > img")){
+      const p = im.parentNode; let bg = p.querySelector(".ps1bg");
+      if(!bg){ bg = document.createElement("div"); bg.className = "ps1bg"; p.insertBefore(bg, im); }
+      const u = im.currentSrc || im.src; if(u && bg.dataset.u !== u){ bg.dataset.u = u; bg.style.backgroundImage = `url("${u.replace(/"/g,"%22")}")`; }
+    } }
   function hero_(){
     if(typeof lib==="undefined" || !lib.games) return;
+    if(document.body.classList.contains("skin-ps1")) try{ ps1Covers(); }catch(e){}
     if(document.body.classList.contains("skin-terraria")){ terraHud(); return; }
     if(document.body.classList.contains("skin-ps1")){ ps1Hud(); return; }
     if(!document.body.classList.contains("skin-2026")) return;
