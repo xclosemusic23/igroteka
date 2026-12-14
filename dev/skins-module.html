@@ -134,6 +134,7 @@ body.skin-terraria .sk-hero{display:flex;align-items:center;gap:18px;margin:0 0 
 .sk-hero .lab{display:block;font-size:10.5px;color:#cfd6ff;letter-spacing:1px;margin-bottom:2px;text-shadow:none;font-weight:700}
 .sk-hero .rt{margin-left:auto;font-size:16px;color:#fff;display:flex;gap:14px;align-items:center}
 .sk-hero .rt b{color:#ffe27a} .sk-hero .dotg{width:10px;height:10px;background:#5bff5b;display:inline-block;box-shadow:0 0 6px #5bff5b}
+.sk-hero .dotg.off{background:#6b6b6b;box-shadow:none} .sk-hero .rt small{color:#9be89b;font-size:12px}
 .sk-mini.terraria{background:linear-gradient(180deg,#3a2f80 0 30%,#d8708a 55%,#f3a85a 62%,#4aa84a 62% 66%,#7a4e2c 66%)}
 .sk-mini.terraria .h{background:#0e1230cc;border-bottom:2px solid #8a5a2b} .sk-mini.terraria .h i{background:#6bd04f} .sk-mini.terraria .h em{background:#26306a} .sk-mini.terraria .h u{background:#ffd23f}
 .sk-mini.terraria .s{background:#0e123099} .sk-mini.terraria .s span{background:#26306a;border:1px solid #4b5bb0;height:8px} .sk-mini.terraria .s span:nth-child(2){border-color:#ffd23f}
@@ -413,11 +414,11 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
     let xp = 0; try{ xp = passCalc(lib).xp; }catch(e){ xp = done*100; }
     const withA = gs.filter(g=>g.ach && g.ach[1]), ap = withA.length ? withA.reduce((s,g)=>s+g.ach[0]/g.ach[1],0)/withA.length : 0;
     const hf = n ? Math.round(done*10/n) : 0, sf = Math.round(ap*10);
-    let fr = 0; try{ fr = window.NETP && NETP.me() ? NETP.friends().length : 0; }catch(e){}
+    let fr = 0, fon = 0; try{ if(window.NETP && NETP.me()){ const L = NETP.friends(); fr = L.length; fon = L.filter(x=>x.online).length; } }catch(e){}
     hero.innerHTML = `<div class="coin" title="Опыт игрового паспорта"><i></i>${xp.toLocaleString("ru")}</div><div class="sep"></div>
       <div title="Пройдено ${done} из ${n}"><span class="lab">ПРОЙДЕНО ${done} ИЗ ${n}</span><div class="hearts">${Array.from({length:10},(_,i)=>`<span class="${i<hf?"":"e"}">❤</span>`).join("")}</div></div><div class="sep"></div>
       <div title="Средний процент достижений"><span class="lab">ДОСТИЖЕНИЯ ${Math.round(ap*100)}%</span><div class="stars">${Array.from({length:10},(_,i)=>`<span class="${i<sf?"":"e"}">★</span>`).join("")}</div></div>
-      <div class="rt"><span>Игры: <b>${n}</b></span><span>Друзья: <b>${fr}</b> ${fr?`<i class="dotg"></i>`:""}</span></div>`;
+      <div class="rt"><span>Игры: <b>${n}</b></span><span title="${fr ? `Друзей: ${fr}, сейчас в сети: ${fon}` : "Друзья — внизу слева"}">Друзья: <b>${fr}</b>${fr ? ` <i class="dotg${fon?"":" off"}"></i>${fon?` <small>${fon} в сети</small>`:""}` : ""}</span></div>`;
     hero.style.display = (typeof ui!=="undefined" && ui.view==="stats") ? "none" : "";
   }
   // v17.5: здесь есть своя функция render() (окно тем), поэтому оборачиваем общую — window.render (раньше плашка не обновлялась)
@@ -433,6 +434,7 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   document.addEventListener("keydown", e => { if(e.key==="Escape" && $("#skBack").classList.contains("show")){ e.stopImmediatePropagation(); close(); } }, true);
   // настройки могли загрузиться из data/prefs.json позже — применить ещё раз
   setTimeout(()=>{ apply(get()); applyBg(); try{ hero_(); }catch(e){} }, 1500);
+  setInterval(()=>{ try{ hero_(); }catch(e){} }, 20000);   // статус друзей «в сети» обновляется сам
   window.SKINS = {apply: id => { apply(id); try{ hero_(); }catch(e){} }, open};
 })();
 </script>

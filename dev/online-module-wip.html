@@ -1222,7 +1222,7 @@ const NET = (() => {
     window.addEventListener("online", () => { if(wantOnline && !F) load().catch(()=>{}); });
   }
   window.NETP = { me: () => (me && myUser) ? {uid: me.uid, nick: myUser.nick, av: myUser.av||""} : null,
-    friends: () => [...friends.values()].map(f => ({uid: f.uid, nick: f.nick, av: f.av||""})),
+    friends: () => [...friends.values()].map(f => ({uid: f.uid, nick: f.nick, av: f.av||"", online: isOnline(f)})),
     shelf: async uid => { if(shelfCache[uid] === undefined) await loadShelf(uid); const s = shelfCache[uid]; return s && !s.err ? s : null; } };
   return {init, openLogin, openFriends};
 })();
