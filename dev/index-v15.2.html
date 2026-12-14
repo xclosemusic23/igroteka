@@ -802,6 +802,9 @@ async function persist(){
 async function loadAll(){
   if(!SERVER){ document.body.innerHTML = `<div style="padding:60px;text-align:center;font-size:16px;line-height:1.6">Игротеку нужно запускать через <b>Igroteka.bat</b><br>или ярлык «Игротека» на рабочем столе.</div>`; throw new Error("no-server"); }
   store = await api("/api/data");
+  // v17.5: файл мог быть на миг недоступен (запись/антивирус) — перепроверяем, прежде чем запускать мастер первого запуска,
+  // иначе мастер перезапишет настоящий список (так случилось 14.12)
+  for(let i=0; i<4 && (!store || !store.libs); i++){ await new Promise(r=>setTimeout(r,600)); store = await api("/api/data").catch(()=>null); }
   if(!store || !store.libs){ store = await firstRun(); }
   profiles = store.profiles && store.profiles.length ? store.profiles : profiles;
   cur = profiles.some(x=>x.id===store.current) ? store.current : profiles[0].id;
@@ -853,6 +856,8 @@ async function firstRun(){
     const name = ($("#wizName")?.value||"").trim() || "Мой список";
     const lib0 = wiz.opt==="seed" ? JSON.parse(JSON.stringify(window.LIBRARY||{version:1,genres:[],games:[]})) : {version:1, genres:[...DEFAULT_GENRES], games:[]};
     st = {version:2, profiles:[{id:"main", name}], current:"main", libs:{main:lib0}};
+    const exist = await api("/api/data").catch(()=>null);   // список уже есть — не затираем его
+    if(exist && exist.libs){ $("#wizBack").classList.remove("show"); location.reload(); return new Promise(()=>{}); }
     await api("/api/data",{method:"POST", body:JSON.stringify(st)});
   }
   // Steam-ключ

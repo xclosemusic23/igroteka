@@ -216,6 +216,30 @@ body.skin-ps1 .poster img,body.skin-ps1 .poster .ps1bg,body.skin-ps1 .ph,body.sk
 body.skin-ps1 .poster .ps1bg{transform:none;clip-path:inset(0)}
 body.skin-ps1 .hover{z-index:6;left:0;top:0;width:100%;height:auto;min-height:100%;box-shadow:0 12px 26px rgba(0,0,0,.6)}
 /* высокие обложки (Steam 2:3) — по ширине окна, низ/верх чуть обрезаются; широкие — целиком */
+/* «родная» PS1-обложка для игр Steam: арт (library_hero) + логотип игры + чёрная полоса слева с названием */
+.ps1comp,.ps1bg{display:none}
+body.skin-ps1 .poster .ps1bg{display:block}
+body.skin-ps1 .poster .ps1comp{display:block;position:absolute;left:var(--wl);top:var(--wt);width:var(--ww);height:var(--wh);z-index:2;overflow:hidden;background:#111}
+body.skin-ps1 .ps1comp .hero{position:absolute;left:11%;top:0;right:0;bottom:0;background-size:cover;background-position:center}
+body.skin-ps1 .ps1comp .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0009,#0000 45%,#0000 70%,#0006)}
+body.skin-ps1 .ps1comp .logo{position:absolute;left:15%;right:5%;top:15%;height:32%;background-size:contain;background-repeat:no-repeat;background-position:center top;filter:drop-shadow(0 3px 6px #000c)}
+body.skin-ps1 .ps1comp .ttl{position:absolute;left:15%;right:5%;top:16%;font-weight:900;font-size:calc(var(--card)*.085);line-height:1.05;color:#fff;text-transform:uppercase;text-shadow:0 2px 6px #000;display:none}
+body.skin-ps1 .ps1comp.nologo .ttl{display:block} body.skin-ps1 .ps1comp.nologo .logo{display:none}
+body.skin-ps1 .ps1comp .strip{position:absolute;left:0;top:0;bottom:0;width:11%;background:linear-gradient(90deg,#000,#151515);display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.skin-ps1 .ps1comp .strip span{writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font-weight:800;font-size:calc(var(--card)*.055);letter-spacing:1.5px;white-space:nowrap;text-transform:uppercase;opacity:.92}
+body.skin-ps1 .poster.comp > img,body.skin-ps1 .poster.comp > .ps1bg{visibility:hidden}
+/* полка в PS1: тонкие корешки коробок от дисков */
+body.skin-ps1 .shelf{--sh:calc(var(--card)*.92);--sw:calc(var(--card)*.13 + 6px)}
+body.skin-ps1 .spine .f{border-radius:1px;background:
+   repeating-linear-gradient(0deg,#ffffff0b 0 1px,#0000 1px 4px),
+   linear-gradient(90deg,#4a4a4a 0,#1d1d1d 14%,#070707 22%,#070707 78%,#1d1d1d 86%,#4a4a4a 100%);
+   box-shadow:inset 0 0 0 1px #ffffff22,0 6px 10px #0008}
+body.skin-ps1 .spine .sb,body.skin-ps1 .spine .st2,body.skin-ps1 .spine .f::after{display:none}
+body.skin-ps1 .spine .top,body.skin-ps1 .spine .bt{background:transparent}
+body.skin-ps1 .spine .tt{font-size:calc(var(--sw)*.5);text-shadow:none;letter-spacing:.8px;top:12%;bottom:12%}
+body.skin-ps1 .spine .cv{width:calc(var(--sh)*1.134);background-size:contain !important;background-position:right center !important;background-repeat:no-repeat !important;background-color:#111 !important}
+body.skin-ps1 .spine .cv::after{content:"";position:absolute;inset:0;background:url("__PS1_CASE__") 0 0/100% 100% no-repeat}
+body.skin-ps1 .spine .tp{height:calc(var(--sh)*1.134);background:linear-gradient(#2a2a2a,#121212)}
 body.skin-ps1 .poster img.fitw{object-fit:cover;object-position:center 30%}
 body.skin-ps1 .poster .rate,body.skin-ps1 .poster .nowtag{left:calc(var(--wl) + 5px);top:calc(var(--wt) + 5px);z-index:5}
 body.skin-ps1 .poster .badge,body.skin-ps1 .poster .sale-badge{right:calc(100% - var(--wl) - var(--ww) + 5px);top:calc(var(--wt) + 5px)}
@@ -332,14 +356,33 @@ body.skin-2026 .sk{border-radius:24px;background:rgba(20,22,29,.9);backdrop-filt
   const hero = document.createElement("div"); hero.className = "sk-hero"; hero.id = "skHero";
   const tb = $("#toolbar"); if(tb) tb.parentNode.insertBefore(hero, tb);
   const nw = (n,a,b,c) => n%10===1&&n%100!==11 ? a : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? b : c;
-  function ps1Covers(){
-    for(const im of document.querySelectorAll("#content .poster > img")){
-      const p = im.parentNode; let bg = p.querySelector(".ps1bg");
-      if(!bg){ bg = document.createElement("div"); bg.className = "ps1bg"; p.insertBefore(bg, im); }
-      const u = im.currentSrc || im.src; if(u && bg.dataset.u !== u){ bg.dataset.u = u; bg.style.backgroundImage = `url("${u.replace(/"/g,"%22")}")`; }
-      const fit = () => { if(im.naturalWidth) im.classList.toggle("fitw", im.naturalWidth/im.naturalHeight < 0.95); };
-      if(im.complete) fit(); else if(!im.dataset.fitw){ im.dataset.fitw = 1; im.addEventListener("load", fit); }
-    } }
+  // высокая обложка (Steam 2:3) не влезает в квадратную коробку → собираем «родную» PS1-обложку из арта и логотипа Steam
+  const SA = id => `https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/${id}/`;
+  const compOk = {};   // appid → true/false (есть ли library_hero)
+  function ps1Comp(p){
+    if(p.querySelector(".ps1comp")) return;
+    const card = p.closest("[data-id]"), g = card && lib.games.find(x=>x.id===card.dataset.id); if(!g) return;
+    const id = (typeof appidOf==="function") ? appidOf(g) : 0; if(!id || compOk[id]===false) return;
+    const add = () => { if(p.querySelector(".ps1comp")) return;
+      const c = document.createElement("div"); c.className = "ps1comp";
+      c.innerHTML = `<i class="hero" style="background-image:url('${SA(id)}library_hero.jpg')"></i><i class="logo" style="background-image:url('${SA(id)}logo.png')"></i>
+        <div class="ttl">${esc(g.title)}</div><b class="strip"><span>${esc(g.title)}</span></b>`;
+      const lg = new Image(); lg.onerror = () => c.classList.add("nologo"); lg.src = `${SA(id)}logo.png`;
+      p.insertBefore(c, p.querySelector(".badge")); p.classList.add("comp"); };
+    if(compOk[id]) return add();
+    const h = new Image(); h.onload = () => { compOk[id] = h.naturalWidth > 0; if(compOk[id]) add(); }; h.onerror = () => { compOk[id] = false; }; h.src = `${SA(id)}library_hero.jpg`;
+  }
+  function ps1One(im){
+    const p = im.parentNode; if(!p || !p.classList || !p.classList.contains("poster")) return;
+    let bg = p.querySelector(".ps1bg");
+    if(!bg){ bg = document.createElement("div"); bg.className = "ps1bg"; p.insertBefore(bg, im); }
+    const u = im.currentSrc || im.src; if(u && bg.dataset.u !== u){ bg.dataset.u = u; bg.style.backgroundImage = `url("${u.replace(/"/g,"%22")}")`; }
+    if(im.complete && im.naturalWidth && im.naturalWidth/im.naturalHeight < 0.95) ps1Comp(p);
+  }
+  function ps1Covers(){ for(const im of document.querySelectorAll("#content .poster > img")) ps1One(im); }
+  // карточки дорисовываются при прокрутке (большие списки) и обложки грузятся лениво — ловим каждую загрузку
+  document.addEventListener("load", e => { const im = e.target;
+    if(im && im.tagName==="IMG" && document.body.classList.contains("skin-ps1")) try{ ps1One(im); }catch(er){} }, true);
   function hero_(){
     if(typeof lib==="undefined" || !lib.games) return;
     if(document.body.classList.contains("skin-ps1")) try{ ps1Covers(); }catch(e){}
