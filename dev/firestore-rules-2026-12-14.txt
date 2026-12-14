@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function isFriend(a, b) { return exists(/databases/$(db)/documents/friendships/$(pair(a, b))); }
+
+    match /users/{uid} {
+      allow read: if signed();
+      allow write: if signed() && me() == uid;
+    }
+    match /handles/{h} {
+      allow read: if signed();
+      allow create: if signed() && request.resource.data.uid == me();
+      allow delete: if signed() && resource.data.uid == me();
+    }
+    match /status/{uid} {
+      allow read: if signed() && (me() == uid || isFriend(me(), uid));
+      allow write: if signed() && me() == uid;
+    }
+    match /shelves/{uid} {
+      allow read: if signed() && (me() == uid || isFriend(me(), uid));
+      allow write: if signed() && me() == uid;
+    }
+    match /requests/{id} {
+      allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if signed() && id == request.resource.data.from + '_' + request.resource.data.to
+                    && request.resource.data.from == me() && request.resource.data.to != me();
+      allow update: if signed() && resource.data.to == me()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if signed() && (resource.data.from == me() || resource.data.to == me());
+    }
+    match /friendships/{pid} {
+      allow read: if signed() && me() in resource.data.members;
+      allow create: if signed()
+        && request.resource.data.members.size() == 2
+        && pid == pair(request.resource.data.members[0], request.resource.data.members[1])
+        && me() in request.resource.data.members
+        && get(/databases/$(db)/documents/requests/$(request.resource.data.req)).data.to == me()
+        && get(/databases/$(db)/documents/requests/$(request.resource.data.req)).data.from in request.resource.data.members;
+      allow delete: if signed() && me() in resource.data.members;
+    }
+    match /inbox/{id} {
+      allow read: if signed() && (resource.data.from == me() || resource.data.to == me());
+      allow create: if signed() && request.resource.data.from == me() && isFriend(me(), request.resource.data.to);
+      allow update: if signed() && (resource.data.to == me() || resource.data.from == me())
+                    && request.resource.data.from == resource.data.from && request.resource.data.to == resource.data.to;
+      allow delete: if signed() && (resource.data.from == me() || resource.data.to == me());
+    }
+    match /chats/{pid}/msgs/{mid} {
+      allow read: if signed() && me() in get(/databases/$(db)/documents/friendships/$(pid)).data.members;
+      allow create: if signed() && request.resource.data.from == me()
+        && me() in get(/databases/$(db)/documents/friendships/$(pid)).data.members
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+    }
+        match /thumbs/{uid}/c/{gid} {
+      allow read: if signed();
+      allow create, update: if signed() && me() == uid && request.resource.data.d is string && request.resource.data.d.size() < 60000;
+      allow delete: if signed() && me() == uid;
+    }
+    // ===== Отзывы разработчику (Игротека v17.5) =====
+    match /feedback/{fid} {
+      function dev() { return request.auth != null && request.auth.token.email != null
+                              && request.auth.token.email.lower() == 'xclosemusic23@gmail.com'; }
+      allow create: if signed() && request.resource.data.uid == me()
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 3000
+        && request.resource.data.status == 'new' && request.resource.data.reply == ''
+        && (!('shot' in request.resource.data) || (request.resource.data.shot is string && request.resource.data.shot.size() < 400000));
+      allow read: if signed() && (dev() || resource.data.uid == me());
+      allow update: if dev() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reply','devAt']);
+      allow delete: if dev();
+    }
+  }
+}
