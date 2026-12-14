@@ -1,6 +1,6 @@
 {
-  "version": "17.7.3",
+  "version": "17.8",
   "date": "2026-12-14",
-  "notes": "• v17.7.3 — по отзывам игроков: слева снова счётчики (пройдено, играю, брошено…). Полосу «▶ Продолжить» можно свернуть кликом по заголовку или выключить: ⚙ → Вид и звук → Что показывать.",
-  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.7.3.zip"
+  "notes": "• v17.8 — в шапке заряд Bluetooth-клавиатуры, мыши, наушников и геймпада DualSense; напоминание, когда заряд ниже 20% (порог — в ⚙ → Вид и звук).",
+  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.8.zip"
 }
