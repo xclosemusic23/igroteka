@@ -11,7 +11,7 @@
 
 
 
-### v17.8 — ЗАРЯД УСТРОЙСТВ, шаг 1 (14.12 ~20:30, ТЕСТ у Ильи на ПК craft, IGROTEKA_VERSION="17.7.9", НЕ выпущено)
+### v17.8 ВЫПУЩЕНА 14.12 ~21:00 — ЗАРЯД УСТРОЙСТВ (тест был 17.7.9 на ПК craft; zip: + tools/battery.ps1, новый tools/server.ps1)
 Решения Ильи: сейчас только клавиатура/мышь (Bluetooth) без нового exe; значки с % в шапке всегда; предупреждение 20% + свой порог в настройках.
 Сделано: dev/tools/battery.ps1 (Get-PnpDevice BTHLE/BTHENUM + DEVPKEY_Bluetooth_Battery {104EA319-…} 2 → data\battery.json,
   отдельный скрытый процесс); server.ps1 /api/battery (запускает battery.ps1, если json старше 50 с; data/battery.json закрыт от чтения).
