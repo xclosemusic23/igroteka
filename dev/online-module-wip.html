@@ -78,6 +78,9 @@
 .plg{display:inline-block;width:14px;height:19px;border-radius:2px;background:#2a2f3a center/cover;vertical-align:-4px;margin-right:5px}
 .chatw{display:flex;flex-direction:column;height:100%}
 .chatlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:6px 2px}
+.chatlog .msg.day.more{cursor:pointer;color:var(--accent);text-decoration:underline}
+.flood-bar{border:1px solid #f2c12e;background:#f2c12e1a;border-radius:10px;padding:8px 10px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.flood-bar .btn{margin-left:auto}
 .msg{max-width:85%;padding:7px 10px;border-radius:12px;background:var(--panel2);font-size:13.5px;line-height:1.4;word-break:break-word;white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:#3a2b14;border:1px solid #5a4220}
 .msg small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
@@ -460,9 +463,11 @@ const NET = (() => {
       }
       refresh(); }, ()=>{});
     // чат: последние 60 сообщений
-    f.msgs = [];
-    const u3 = F.onSnapshot(F.query(F.collection(db, "chats", f.pid, "msgs"), F.orderBy("at", "desc"), F.limit(60)), s => {
+    f.msgs = []; f.msgLimit = 60;
+    f.subMsgs = () => { f.u3 && f.u3(); f.u3 = F.onSnapshot(F.query(F.collection(db, "chats", f.pid, "msgs"), F.orderBy("at", "desc"), F.limit(f.msgLimit)), s => {
       const old = new Set(f.msgs.map(x=>x.id)); f.msgs = s.docs.map(x=>({id:x.id, ...x.data({serverTimestamps:"estimate"})})).reverse();
+      f.hasMore = s.docs.length >= f.msgLimit;
+      if(f.loadingMore){ f.loadingMore = false; f.msgsLoaded = true; if(chatOpenFor(f.uid)) markRead(f); refresh(); return; }
       // чат открыт, но окно Игротеки свёрнуто/не в фокусе — всё равно звук (v17.5)
       if(seen && seen.ready && f.msgsLoaded && chatOpenFor(f.uid) && !document.hasFocus() && f.msgs.some(x=>!old.has(x.id) && x.from !== me.uid)) try{ SND.notify(true); }catch(e){}
       if(seen && seen.ready && f.msgsLoaded) for(const x of f.msgs) if(!old.has(x.id) && x.from !== me.uid && !chatOpenFor(f.uid))
@@ -471,11 +476,12 @@ const NET = (() => {
           {av: f.av, msg: true, cover: x.game && x.game.c, go: () => openChat(f.uid), ms: x.kind==="inv" ? 15000 : undefined});
       f.msgsLoaded = true;
       if(chatOpenFor(f.uid)) markRead(f);
-      refresh(); }, e => console.warn("chat", e));
+      refresh(); }, e => console.warn("chat", e)); };
+    f.subMsgs();
     // прочитано / печатает (документ chats/{pid}: r_<uid>, t_<uid>)
     f.meta = {};
     const u4 = F.onSnapshot(d("chats", f.pid), s => { f.meta = s.exists() ? s.data({serverTimestamps:"estimate"}) : {}; if(view.chat===f.uid && $("#chatLog")) updateChat(true); }, ()=>{});
-    f.unsub = () => { u1(); u2(); u3(); u4(); };
+    f.unsub = () => { u1(); u2(); f.u3 && f.u3(); u4(); };
   }
   const byTime = (a,b) => ((b.created&&b.created.toMillis&&b.created.toMillis())||Date.now()) - ((a.created&&a.created.toMillis&&a.created.toMillis())||Date.now());
   function notifyNew(arr, text, tag=""){
@@ -532,11 +538,18 @@ const NET = (() => {
   }
   setInterval(() => { if(me && myUser && playingNow() !== lastPlaying) pushStatus(); }, 20000);
   // что я прошёл: друзья увидят всплывашку «… прошёл игру»
-  let lastDoneMine = null, doneSet = null;
+  let lastDoneMine = null, doneSet = null, doneProf = null;
   function trackDone(){
+    // v17.8.1: пока не загружен настоящий список (стартовый пример) — не считаем; при смене профиля — новая точка отсчёта
+    if(!window.libReady) return;
     const now = new Set(lib.games.filter(g=>g.status==="done").map(g=>g.id));
-    if(doneSet){ for(const id of now) if(!doneSet.has(id)){ const g = lib.games.find(x=>x.id===id); lastDoneMine = {t: g.title, c: coverOf(g), at: Date.now()}; pushStatus(); chatEvent(`прошёл ${g.title} 🏆`); } }
-    doneSet = now;
+    if(doneSet && doneProf === cur){
+      const fresh = [...now].filter(id => !doneSet.has(id));
+      // больше 3 «пройденных» за раз — это загрузка/импорт списка, а не прохождения: в чат не пишем
+      if(fresh.length && fresh.length <= 3) for(const id of fresh){ const g = lib.games.find(x=>x.id===id); if(!g) continue;
+        lastDoneMine = {t: g.title, c: coverOf(g), at: Date.now()}; pushStatus(); chatEvent(`прошёл ${g.title} 🏆`); }
+    }
+    doneSet = now; doneProf = cur;
   }
   window.addEventListener("beforeunload", () => pushStatus(true));
 
@@ -861,6 +874,31 @@ const NET = (() => {
   // событие в чатах со всеми друзьями: «прошёл …», «принял вызов …»
   function chatEvent(text, uids){ if(!me || !myUser || !F) return;
     for(const f of friends.values()) if(!uids || uids.includes(f.uid)) sendRaw(f, {kind:"ev", text}).catch(()=>{}); }
+  const isDoneEv = m => m && m.kind === "ev" && /^прош[её]л /.test(String(m.text||""));
+  function floodGroups(arr){
+    const mine = arr.filter(m => m.from === me.uid && isDoneEv(m)).sort((a,b)=>msOf(a)-msOf(b));
+    const out = []; let g = [];
+    for(const m of mine){ if(g.length && msOf(m) - msOf(g[g.length-1]) > 180000){ if(g.length >= 4) out.push(g); g = []; } g.push(m); }
+    if(g.length >= 4) out.push(g);
+    return out;
+  }
+  const floodIn = f => !!(me && f.msgs && floodGroups(f.msgs).length);
+  async function unflood(){
+    if(!(await ask("🧹 Удалить лавину", "Удалю твои сообщения «прошёл…», которые ушли пачкой (4 и больше подряд за пару минут), — во всех чатах с друзьями. Обычные сообщения и одиночные «прошёл…» останутся.", "Удалить", "Отмена"))) return;
+    let n = 0, denied = false;
+    for(const f of friends.values()){
+      let q; try{ q = await F.getDocs(F.query(F.collection(db, "chats", f.pid, "msgs"), F.where("from", "==", me.uid))); }catch(e){ continue; }
+      const arr = q.docs.map(x=>({id:x.id, ...x.data({serverTimestamps:"estimate"})}));
+      for(const g of floodGroups(arr)) for(const m of g){
+        try{ await F.deleteDoc(F.doc(db, "chats", f.pid, "msgs", m.id)); n++; }
+        catch(e){ if(e && e.code === "permission-denied"){ denied = true; break; } }
+      }
+      if(denied) break;
+    }
+    if(denied) toast("Firebase не дал удалить: нужно обновить правила (строка allow delete для чата)", true);
+    else toast(n ? `Удалено сообщений: ${n}` : "Лавины не нашлось");
+    updateChat(true);
+  }
   async function sendImage(file){ const f = friends.get(view.chat); if(!f || !file) return;
     try{ const img = await fbShrink(file); await sendRaw(f, {img}); SND && SND.press && SND.press(); }
     catch(e){ toast(e && e.code==="permission-denied" ? "Картинки заработают после обновления правил Firebase" : "Не получилось отправить картинку", true); } }
@@ -911,9 +949,12 @@ const NET = (() => {
         : `${m.img ? `<img class="chatimg" src="${E(m.img)}" data-fbz="1">` : ""}${linkify(m.text||"")}`;
       html += `<div class="msgw${mine?" me":""}" data-mw="${m.id}"><div class="msg${mine?" me":""}${m.kind==="inv"?" inv":""}">${body}<small>${tm}${rd}</small></div>${res}<span class="rebtn" data-repick="${m.id}" title="Реакция">😊</span></div>`;
     }
+    if(f.hasMore) html = `<div class="msg day more" data-more="1" title="Загрузить ещё 60 сообщений">⬆ Показать раньше</div>` + html;
+    if(floodIn(f)) html = `<div class="flood-bar">Похоже, Игротека по ошибке отправила лавину сообщений «прошёл…». <button class="btn" data-unflood="1">🧹 Удалить их</button></div>` + html;
     L.innerHTML = html || `<div class="nf-empty" style="padding:20px 6px">Сообщений пока нет.<br>Напиши ${E(f.nick)} первым 🙂</div>`;
     L.dataset.k = key;
-    if(atBottom) L.scrollTop = L.scrollHeight;
+    if(f.keepScroll != null){ L.scrollTop = L.scrollHeight - f.keepScroll; f.keepScroll = null; }
+    else if(atBottom) L.scrollTop = L.scrollHeight;
     if(chatOpenFor(f.uid)) markRead(f);
   }
   async function sendMsg(){
@@ -1030,6 +1071,8 @@ const NET = (() => {
     $("#frBack").addEventListener("click", e => { const a = e.target.closest(".chatlink"); if(a){ e.preventDefault(); return openChatLink(a.dataset.url); }
       const f = view.chat && friends.get(view.chat);
       if(f){
+        if(e.target.closest("[data-more]")){ const L = $("#chatLog"); f.keepScroll = L ? L.scrollHeight - L.scrollTop : null; f.loadingMore = true; f.msgLimit += 60; f.subMsgs(); return; }
+        if(e.target.closest("[data-unflood]")) return unflood();
         const rp = e.target.closest("[data-repick]");
         if(rp){ document.querySelectorAll(".repick").forEach(x=>x.remove()); const w = rp.closest(".msgw"); const pk = document.createElement("div"); pk.className = "repick";
           pk.innerHTML = RE.map(x=>`<b data-re="${x}" data-mid="${rp.dataset.repick}">${x}</b>`).join(""); w.appendChild(pk); return; }

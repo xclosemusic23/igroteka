@@ -11,6 +11,15 @@
 
 
 
+
+### v17.8.1 — ЛАВИНА «прошёл…» В ЧАТЕ (15.12 ~00:15, ТЕСТ у Ильи на ПК craft, IGROTEKA_VERSION="17.8.0.9", НЕ выпущено)
+Причина: online-module trackDone() брал точку отсчёта при init — иногда до загрузки настоящего списка (стартовый пример window.LIBRARY);
+  после loadProfile все пройденные шли в chatEvent. Так же было бы при смене профиля и импорте.
+Исправлено: trackDone только при window.libReady, точка отсчёта своя для профиля (doneProf/cur), >3 новых пройденных за раз — в чат не пишем.
+Чат: f.msgLimit (+60 по «⬆ Показать раньше», f.subMsgs переподписка, f.keepScroll, без всплывашек на догрузке).
+Лавина: floodGroups — свои kind=ev «прошёл…», 4+ подряд с шагом < 3 мин; полоса «🧹 Удалить их» → getDocs(where from==me) во всех чатах → deleteDoc.
+ПРАВИЛА: dev/firestore-rules-v17.8.1.txt = v17.7 + allow delete своих msgs. Илья публикует ЦЕЛИКОМ в консоли Firebase (без этого удаление = permission-denied).
+
 ### v17.8 ВЫПУЩЕНА 14.12 ~21:00 — ЗАРЯД УСТРОЙСТВ (тест был 17.7.9 на ПК craft; zip: + tools/battery.ps1, новый tools/server.ps1)
 Решения Ильи: сейчас только клавиатура/мышь (Bluetooth) без нового exe; значки с % в шапке всегда; предупреждение 20% + свой порог в настройках.
 Сделано: dev/tools/battery.ps1 (Get-PnpDevice BTHLE/BTHENUM + DEVPKEY_Bluetooth_Battery {104EA319-…} 2 → data\battery.json,
