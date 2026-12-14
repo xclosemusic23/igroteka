@@ -18,7 +18,16 @@ aside h4.coll-h{cursor:pointer;user-select:none}
 aside h4.coll-h::after{content:"▾";margin-left:6px;opacity:.6;display:inline-block;transition:transform .15s}
 aside h4.coll-h.closed::after{transform:rotate(-90deg)}
 aside .coll-box.closed{display:none}
-aside #stats{display:none}
+.cont-h{cursor:pointer;user-select:none}
+.setm .set-pane label.g{cursor:pointer;justify-content:flex-start;text-align:left}
+.setm .set-pane label.g input{width:18px;height:18px;accent-color:var(--accent);margin:0 4px 0 0;flex:none}
+body.no-cont #contBtn{display:none}
+.cont-h::after{content:"▾";opacity:.6;display:inline-block;transition:transform .15s;margin-left:-4px}
+.cont.closed .cont-h::after{transform:rotate(-90deg)}
+.cont.closed .cont-row{display:none}
+.cont.closed{margin-bottom:8px}
+.cont-h .hint{opacity:0;transition:opacity .15s}
+.cont-h:hover .hint{opacity:1}
 /* ▶ Продолжить — полоса последних игр над полкой */
 .cont{margin:0 0 18px}
 .cont-h{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px}
@@ -79,6 +88,17 @@ body.skin-ps1 .prof-btn{align-self:center;height:34px;box-sizing:border-box;padd
     ["skinBtn"].forEach(id=>mv(id,"look"));
     const snd = document.createElement("div"); snd.className = "g"; snd.textContent = "🔊 Звуки"; snd.onclick = () => { closeSet(); const s = g$("sndBtn"); if(s) s.click(); };
     document.querySelector('#setBack [data-sp="look"]').appendChild(snd);
+    // что показывать (17.7.3): «▶ Продолжить» можно отключить совсем
+    const lookP = document.querySelector('#setBack [data-sp="look"]');
+    const showH = document.createElement("div"); showH.className = "set-note"; showH.style.marginTop = "10px"; showH.textContent = "Что показывать";
+    const tg = document.createElement("label"); tg.className = "g set-tg";
+    tg.innerHTML = `<input type="checkbox" id="contShowCb"> Показывать «▶ Продолжить» (последние игры над полкой и пункт в меню)`;
+    tg.addEventListener("click", e => e.stopPropagation());
+    lookP.appendChild(showH); lookP.appendChild(tg);
+    const cb = tg.querySelector("input"); cb.checked = !contHidden();
+    cb.onchange = () => { try{ localStorage.setItem("igroteka.contHide", cb.checked ? "" : "1"); }catch(e){}
+      applyContHide(); try{ SND.press(); }catch(e){} try{ window.render(); }catch(e){} };
+    applyContHide();
     ["restoreListBtn","exportBtn","importBtn","importFile"].forEach(id=>mv(id,"data"));
     ["newsBtn","updCheck","helpBtn"].forEach(id=>mv(id,"about"));
     // заголовки пустых блоков убираем
@@ -138,18 +158,25 @@ body.skin-ps1 .prof-btn{align-self:center;height:34px;box-sizing:border-box;padd
   }catch(e){} }
   // полоса «Продолжить» и вкладки «Прогресс» — после каждой перерисовки
   const home = () => (!ui.view || ui.view==="list") && ui.genre==="*" && ui.status==="*" && !ui.src && !ui.list && !ui.series && !(g$("q")||{}).value && !document.body.classList.contains("fview");
+  const contHidden = () => { try{ return localStorage.getItem("igroteka.contHide")==="1"; }catch(e){ return false; } };
+  const applyContHide = () => { document.body.classList.toggle("no-cont", contHidden()); const cb = g$("contShowCb"); if(cb) cb.checked = !contHidden(); };
+  window.addEventListener("storage", applyContHide);
+  const contClosed = () => { try{ return localStorage.getItem("igroteka.contClosed")==="1"; }catch(e){ return false; } };
   function contStrip(){
-    const c = g$("content"); if(!c || c.querySelector(".cont")) return;
+    const c = g$("content"); if(!c || c.querySelector(".cont") || contHidden()) return;
     const gs = lib.games.filter(g=>g.status!=="done" && g.status!=="wish" && (g.status==="playing" || (typeof lastOf==="function" && lastOf(g))))
       .sort((a,b)=>((b.status==="playing")-(a.status==="playing")) || String(lastOf(b)||"").localeCompare(String(lastOf(a)||""))).slice(0,4);
     if(!gs.length) return;
     const fmt = s => { if(!s) return ""; const d = new Date(s); return isNaN(d) ? "" : "был " + d.toLocaleDateString("ru",{day:"numeric",month:"short"}); };
-    const el = document.createElement("div"); el.className = "cont";
-    el.innerHTML = `<div class="cont-h"><b>▶ Продолжить</b><span>последние игры</span></div><div class="cont-row">${gs.map(g=>{ const cv = coverList(g)[0];
+    const el = document.createElement("div"); el.className = "cont" + (contClosed() ? " closed" : "");
+    el.innerHTML = `<div class="cont-h" title="Свернуть / развернуть"><b>▶ Продолжить</b><span>последние игры</span><span class="hint">${contClosed()?"— показать":"— свернуть"}</span></div><div class="cont-row">${gs.map(g=>{ const cv = coverList(g)[0];
       return `<div class="cont-it" data-cid="${g.id}"><div class="cv" style="${cv?`background-image:url('${esc(cv).replace(/'/g,"%27")}')`:""}"></div><div class="in">
         <div class="t">${esc(g.title)}</div><div class="m">${(STATUS[g.status]||{}).label||""}${H(g)?" · "+fmtH(H(g)):""}${lastOf(g)?" · "+fmt(lastOf(g)):""}</div>
         ${g.stopNote?`<div class="n" title="${esc(g.stopNote)}">📍 ${esc(g.stopNote)}</div>`:""}<button class="play" data-play="${g.id}">▶ Играть</button></div></div>`; }).join("")}</div>`;
-    el.addEventListener("click", e => { if(e.target.closest("[data-play]")) return; const it = e.target.closest("[data-cid]"); if(!it) return;
+    el.addEventListener("click", e => { if(e.target.closest(".cont-h")){ const c = !contClosed();
+        try{ localStorage.setItem("igroteka.contClosed", c ? "1" : ""); }catch(er){} el.classList.toggle("closed", c);
+        const h = el.querySelector(".cont-h .hint"); if(h) h.textContent = c ? "— показать" : "— свернуть"; try{ SND.press(); }catch(er){} return; }
+      if(e.target.closest("[data-play]")) return; const it = e.target.closest("[data-cid]"); if(!it) return;
       try{ SND.press(); }catch(er){} openEditor(lib.games.find(g=>g.id===it.dataset.cid)); });
     c.insertBefore(el, c.firstChild);
   }
