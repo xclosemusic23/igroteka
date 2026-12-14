@@ -539,6 +539,7 @@ textarea{resize:vertical;min-height:110px}
     <h4>Резервная копия</h4>
     <div class="g" id="exportBtn" title="Сохранить весь список с обложками в один файл">Сохранить копию в файл</div>
     <div class="g" id="importBtn" title="Восстановить список из файла копии">Загрузить из копии</div>
+    <div class="g" id="restoreListBtn" title="Вернуть список игр, каким он был раньше (копии делаются при каждом запуске)">🕘 Вернуть прошлый список</div>
     <div class="g" id="updCheck" onclick="checkUpdates()" title="Проверить, не вышла ли новая версия Игротеки">⬆ Проверить обновления</div>
     <input type="file" id="importFile" accept=".json" hidden>
   </aside>
@@ -796,8 +797,36 @@ async function persist(){
   if(lib.awards && !persist._in){ persist._in=true; try{ checkAwards(); } finally { persist._in=false; } }
   store.libs[cur]=lib; store.profiles=profiles; store.current=cur;
   const body = JSON.stringify(store);
-  saving = saving.then(()=>api("/api/data",{method:"POST", body})).catch(e=>{ toast("Не удалось сохранить: "+e.message, true); });
+  saving = saving.then(()=>saveData(body)).catch(e=>{ toast("Не удалось сохранить: "+e.message, true); });
   return saving;
+}
+// v17.6: сервер не даёт тихо заменить список, в котором пропала большая часть игр (409) — спрашиваем
+async function saveData(body){
+  if(saveData.blocked){ toast("Список не сохраняется — перезапусти Игротеку (прежний список цел)", true); return; }
+  const r = await fetch("/api/data", {method:"POST", headers:{"X-Igroteka": TOKEN}, body});
+  if(r.status===409){
+    const j = await r.json().catch(()=>({}));
+    const ok = await ask("Сохранить такой список?", `В сохранённом списке было <b>${j.old||"?"}</b> игр, а в новом из них осталось только <b>${j.kept||0}</b> (всего игр в новом: ${j.new||0}).
+      Похоже, список заменился случайно.<br><br>Если ты сам удалил игры или загрузил другой список — нажми «Сохранить».<br>
+      Иначе — «Не сохранять» и перезапусти Игротеку: прежний список останется на месте, а ещё его можно вернуть кнопкой «🕘 Вернуть прошлый список».`, "Сохранить", "Не сохранять");
+    if(!ok){ saveData.blocked = true; toast("Не сохранил. Перезапусти Игротеку — прежний список на месте", true); return; }
+    return api("/api/data", {method:"POST", headers:{"X-Igroteka-Force":"1"}, body});
+  }
+  if(!r.ok) throw new Error((await r.text()) || ("ошибка "+r.status));
+}
+// v17.6: вернуть прошлый список из резервных копий (копия при каждом запуске + по одной за день)
+async function restoreList(){
+  let r; try{ r = await api("/api/dbbackups"); }catch(e){ return toast("Эта функция появится после перезапуска Игротеки", true); }
+  const ls = (r && r.list) || []; if(!ls.length) return toast("Резервных копий пока нет", true);
+  const kind = k => k==="start" ? "при запуске" : k==="before" ? "перед прошлым возвратом" : "копия за день";
+  const nw = n => n%10===1&&n%100!==11 ? "игра" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "игры" : "игр";
+  const html = `Выбери, какой список вернуть. Нынешний сохранится отдельной копией — передумаешь, вернёшь его так же.
+    <div style="max-height:46vh;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px">${ls.map((x,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer">
+      <input type="radio" name="rl" value="${esc(x.name)}" ${i===0?"checked":""}><b style="min-width:128px">${esc(x.time)}</b><span>${x.games} ${nw(x.games)}</span><span style="margin-left:auto;color:var(--muted);font-size:12px">${kind(x.kind)}</span></label>`).join("")}</div>`;
+  if(!(await ask("🕘 Вернуть прошлый список", html, "Вернуть", "Отмена"))) return;
+  const pick = (document.querySelector('#askText input[name=rl]:checked')||{}).value; if(!pick) return;
+  try{ await api("/api/dbrestore", {method:"POST", body: JSON.stringify({name: pick})}); toast("Список возвращён — перезапускаю…"); setTimeout(()=>location.reload(), 700); }
+  catch(e){ toast("Не получилось: "+e.message, true); }
 }
 async function loadAll(){
   if(!SERVER){ document.body.innerHTML = `<div style="padding:60px;text-align:center;font-size:16px;line-height:1.6">Игротеку нужно запускать через <b>Igroteka.bat</b><br>или ярлык «Игротека» на рабочем столе.</div>`; throw new Error("no-server"); }
@@ -2482,6 +2511,7 @@ $("#impSrc").onchange=async e=>{ const k=e.target.dataset.src; if(!k) return; co
   openImport(false); };
 $("#dupBtn").onclick=openDups;
 $("#importBtn").onclick=()=>$("#importFile").click();
+$("#restoreListBtn").onclick=()=>restoreList();
 $("#importFile").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); };
 $("#content").onclick=e=>{ const pb=e.target.closest("[data-play]"); if(pb){ e.stopPropagation(); const g=lib.games.find(x=>x.id===pb.dataset.play); if(g) launchFromCard(g, pb.closest(".card")); return; }
   const sp=e.target.closest(".spine"); if(sp){ shelfOpen===sp.dataset.id ? closeShelf() : openShelf(sp.dataset.id); return; }

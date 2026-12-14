@@ -152,6 +152,8 @@ body.nfp-open .toolbar{flex-wrap:wrap}
 .fbdev button{padding:4px 9px;font-size:12px}
 .fbdev textarea{min-height:54px}
 .fbfilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.msg .chatlink{color:#7fb8ff;text-decoration:underline;cursor:pointer;word-break:break-all}
+.msg.me .chatlink{color:#ffc56b}
 </style>
 
 <div class="back" id="fbBack"><div class="modal fbm"><h3 id="fbTitle" style="display:flex;align-items:center">✉ Написать разработчику<span style="flex:1"></span><button class="btn" id="fbX" style="padding:4px 10px">✕</button></h3><div class="fbbody" id="fbBody"></div></div></div>
@@ -828,7 +830,7 @@ const NET = (() => {
     for(const m of (f.msgs||[])){
       const dt = new Date(msOf(m)), dk = dt.toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
       if(dk !== day){ day = dk; html += `<div class="msg day">${dk}</div>`; }
-      html += `<div class="msg${m.from===me.uid?" me":""}">${E(m.text)}<small>${dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</small></div>`;
+      html += `<div class="msg${m.from===me.uid?" me":""}">${linkify(m.text)}<small>${dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</small></div>`;
     }
     L.innerHTML = html || `<div class="nf-empty" style="padding:20px 6px">Сообщений пока нет.<br>Напиши ${E(f.nick)} первым 🙂</div>`;
     L.dataset.k = key;
@@ -898,6 +900,15 @@ const NET = (() => {
   }
   const findX = id => inbox.find(x=>x.id===id) || outbox.find(x=>x.id===id);
 
+
+  // ссылки в чате кликабельны, но перед открытием — предупреждение (v17.6)
+  const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])/gi;
+  function linkify(t){ return E(t).replace(URL_RE, u => { const href = u.replace(/&amp;/g,"&"); return `<a class="chatlink" data-url="${E(/^www\./i.test(href) ? "https://"+href : href)}" title="Открыть ссылку">${u}</a>`; }); }
+  async function openChatLink(url){
+    let host = url; try{ host = new URL(url).hostname; }catch(e){}
+    const ok = await ask("🔗 Открыть ссылку?", `Ссылка ведёт на сайт <b>${E(host)}</b>:<br><span style="word-break:break-all;color:var(--muted)">${E(url)}</span><br><br>Открывай, только если доверяешь отправителю. Не вводи пароли и данные карты на незнакомых сайтах.`, "Открыть", "Отмена");
+    if(ok && typeof openUrl==="function") openUrl(url);
+  }
   /* ---------- кнопки ---------- */
   async function onClick(e){
     const t = e.target.closest("[data-chat],[data-chatback],[data-bigav],[data-ext],[data-wishrec],#chatSend,[data-acc],[data-dec],[data-fr],[data-form],[data-send],[data-st],[data-wish],[data-del],[data-unf],[data-fvback],[data-pass],[data-avc],#nfRename,#nfMeNick,#nfMeAvBtn,#avUp,#avDel,#avNo,#nfAddBtn,#nfOut,#nfOff,#nfCode"); if(!t) return;
@@ -937,7 +948,7 @@ const NET = (() => {
     ["netMail","netPass","netNick"].forEach(id=>$("#"+id).onkeydown=e=>{ if(e.key==="Enter") submit(); });
     $("#nfClose").onclick = closePanel;
     document.querySelectorAll(".nf-tab").forEach(b=>b.onclick=()=>{ view.tab=b.dataset.ft; renderFr(); });
-    $("#frBack").addEventListener("click", onClick);
+    $("#frBack").addEventListener("click", e => { const a = e.target.closest(".chatlink"); if(a){ e.preventDefault(); return openChatLink(a.dataset.url); } return onClick(e); });
     $("#frBack").addEventListener("change", async e => {
       if(e.target.id==="nsPop"){ setS(K_POP, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Всплывающие уведомления включены" : "Всплывающие уведомления выключены"); }
       if(e.target.id==="nsAuto"){ setS(K_AUTO, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Игротека будет сама заходить в сеть при запуске" : "При запуске Игротека будет в офлайне — в сеть заходишь сам"); }
@@ -974,7 +985,15 @@ const NET = (() => {
       if($("#frBack").classList.contains("show")){ closePanel(); e.stopImmediatePropagation(); e.preventDefault(); return; }
       if(NET_fview){ goMyShelf(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     // любой переход в своей Игротеке (жанры, статусы, поиск) — уходим с полки друга
-    for(const sel of ["aside", "#chips", "header .logo"]) document.querySelector(sel).addEventListener("click", e => { if(NET_fview && !e.target.closest("#netFoot")) leaveFriend(); }, true);
+    // кнопки, которые только открывают окно (Оформление, Альбом, Звуки…), полку друга не закрывают — иначе полка оставалась
+    // на экране «мёртвой»: кнопки и звуки не работали (баг 14.12)
+    const KEEP = "#netFoot,#skinBtn,#albumBtn,#pickBtn,#sndBtn,#newsBtn,#updCheck,#exportBtn,#importBtn,#restoreListBtn,#scanBtn,#pcBtn,#keyBtn,#raBtn,#helpBtn,#genreEdit";
+    for(const sel of ["aside", "#chips", "header .logo"]) document.querySelector(sel).addEventListener("click", e => {
+      if(!NET_fview || e.target.closest(KEEP)) return;
+      leaveFriend();
+      // если обработчик кнопки сам не перерисует экран — перерисуем, чтобы не осталась «мёртвая» полка друга
+      setTimeout(() => { if(!NET_fview && document.body.classList.contains("fview")) render(); }, 0);
+    }, true);
     $("#q").addEventListener("input", () => leaveFriend(), true);
   }
 

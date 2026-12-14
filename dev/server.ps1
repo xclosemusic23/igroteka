@@ -219,6 +219,29 @@ function Backup-Db {
   }
 }
 
+# v17.6: копия списка при каждом запуске (последние 10) — data\backups\start
+function Backup-Start {
+  if (-not (Test-Path $dbFile)) { return }
+  $sdir = Join-Path $data 'backups\start'
+  New-Item -ItemType Directory -Force -Path $sdir | Out-Null
+  Copy-Item $dbFile (Join-Path $sdir ("igroteka-{0}.json" -f (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')))
+  Get-ChildItem $sdir -Filter 'igroteka-*.json' | Sort-Object Name -Descending | Select-Object -Skip 10 | Remove-Item -Force
+}
+# id всех игр во всех профилях (для защиты от подмены списка)
+function Game-Ids([string]$text) {
+  $ids = New-Object 'System.Collections.Generic.HashSet[string]'
+  try {
+    $o = ConvertFrom-Json $text
+    if ($o.libs) { foreach ($p in $o.libs.PSObject.Properties) { foreach ($g in @($p.Value.games)) { if ($g.id) { [void]$ids.Add([string]$g.id) } } } }
+  } catch {}
+  return ,$ids
+}
+function Db-Info($file) {
+  $n = 0; try { $n = (Game-Ids ([IO.File]::ReadAllText($file, $utf8))).Count } catch {}
+  $f = Get-Item -LiteralPath $file
+  return @{ name = $f.Name; kind = $(if ($f.Name -like '*before*') { 'before' } elseif ($f.DirectoryName -like '*start') { 'start' } else { 'day' }); time = $f.LastWriteTime.ToString('yyyy-MM-dd HH:mm'); games = $n; size = $f.Length }
+}
+
 function Handle($req) {
   $st = $req.stream; $m = $req.method; $p = $req.path
   # защита: отвечаем только окну Игротеки на этом компьютере (не чужим сайтам, подменившим адрес)
@@ -273,6 +296,17 @@ function Handle($req) {
         } else {
           $text = $utf8.GetString($req.body)
           if (-not $text.StartsWith('{')) { SendText $st '400 Bad Request' 'плохие данные'; return }
+          # v17.6: защита — если из старого списка пропала большая часть игр (подмена/пустой список), спросить пользователя
+          if ((Test-Path $dbFile) -and ($req.headers['x-igroteka-force'] -ne '1')) {
+            $old = Game-Ids ([IO.File]::ReadAllText($dbFile, $utf8))
+            if ($old.Count -ge 20) {
+              $new = Game-Ids $text; $kept = 0; foreach ($id in $old) { if ($new.Contains($id)) { $kept++ } }
+              if ($kept -lt [math]::Ceiling($old.Count * 0.6)) {
+                Log ("save blocked: kept $kept of " + $old.Count + ", new " + $new.Count)
+                Send $st '409 Conflict' 'application/json; charset=utf-8' ($utf8.GetBytes((ConvertTo-Json @{ shrink = $true; old = $old.Count; kept = $kept; new = $new.Count } -Compress))); return
+              }
+            }
+          }
           Backup-Db
           Write-Atomic $dbFile $req.body
           SendJson $st @{ ok = $true }
@@ -369,6 +403,23 @@ function Handle($req) {
           SendText $st '200 OK' $body 'application/json; charset=utf-8'
         } catch { SendText $st '502 Bad Gateway' ('магазин не ответил: ' + $_.Exception.Message) }
         return
+      }
+      '/api/dbbackups' {
+        $files = @()
+        foreach ($d in @((Join-Path $data 'backups\start'), (Join-Path $data 'backups'))) { if (Test-Path $d) { $files += @(Get-ChildItem -LiteralPath $d -Filter 'igroteka-*.json' -File) } }
+        $list = @($files | Sort-Object LastWriteTime -Descending | ForEach-Object { Db-Info $_.FullName })
+        SendJson $st @{ list = $list }; return
+      }
+      '/api/dbrestore' {
+        $j = ConvertFrom-Json ($utf8.GetString($req.body))
+        $nm = Safe-Name ([string]$j.name)
+        $src = @((Join-Path $data "backups\start\$nm"), (Join-Path $data "backups\$nm")) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        if (-not $src -or $nm -notmatch '^igroteka-.*\.json$') { SendText $st '404 Not Found' 'копия не найдена'; return }
+        $t = [IO.File]::ReadAllText($src, $utf8); if (-not $t.TrimStart([char]0xFEFF).StartsWith('{')) { SendText $st '400 Bad Request' 'копия повреждена'; return }
+        if (Test-Path $dbFile) { $sdir = Join-Path $data 'backups\start'; New-Item -ItemType Directory -Force -Path $sdir | Out-Null
+          Copy-Item $dbFile (Join-Path $sdir ("igroteka-{0}-before-restore.json" -f (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'))) }
+        Write-Atomic $dbFile ([IO.File]::ReadAllBytes($src))
+        Log "list restored from $nm"; SendJson $st @{ ok = $true }; return
       }
       '/api/backups' {
         $gdir = Join-Path $sbRoot (Safe-Name $req.query['key'])
@@ -487,6 +538,7 @@ function Handle($req) {
 $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port)
 try { $listener.Start() } catch { Log "не удалось занять порт $port : $_"; Open-Window; exit }
 Log ("server started" + $(if ($NoWindow) { " (окно: Igroteka.exe)" } else { "" }))
+try { Backup-Start } catch { Log "start backup failed: $_" }
 Open-Window
 $started = Get-Date
 $conns = New-Object System.Collections.ArrayList   # соединения ждут, пока браузер пришлёт запрос
