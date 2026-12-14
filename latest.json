@@ -1,6 +1,6 @@
 {
-  "version": "17.7.2",
+  "version": "17.7.3",
   "date": "2026-12-14",
-  "notes": "• v17.7.2 — у новых игр Steam снова подтягиваются обложки (Игротека сама находит картинку в Steam). Широкие картинки показываются целиком. Тема «Террария»: «Друзья онлайн: N».",
-  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.7.2.zip"
+  "notes": "• v17.7.3 — по отзывам игроков: слева снова счётчики (пройдено, играю, брошено…). Полосу «▶ Продолжить» можно свернуть кликом по заголовку или выключить: ⚙ → Вид и звук → Что показывать.",
+  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.7.3.zip"
 }
