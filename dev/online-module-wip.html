@@ -755,7 +755,7 @@ const NET = (() => {
         + (vm==="shelf" ? `<div class="shelf">${sorted.map(fSpine).join("")}</div>` : `<div class="fgrid">${sorted.map(fCard).join("")}</div>`);
     }
     return `<div class="fv-head"><button class="btn" data-fvback="1">← Моя полка</button>${avatar(f, true)}<div><div style="font-size:20px;font-weight:700">Полка: ${E(f.nick)}</div>${lastSeenText(f)}</div>
-      <div class="spacer" style="flex:1"></div><button class="btn" data-pass="${f.uid}">🪪 Паспорт</button><button class="btn" data-chat="${f.uid}">💬 Написать${unreadOf(f)?` (${unreadOf(f)})`:""}</button><button class="btn" data-form="rec">💡 Посоветовать игру</button><button class="btn primary" data-form="ch">🎯 Заказать игру</button>
+      <div class="spacer" style="flex:1"></div><button class="btn" data-pass="${f.uid}">📇 Паспорт</button><button class="btn" data-chat="${f.uid}">💬 Написать${unreadOf(f)?` (${unreadOf(f)})`:""}</button><button class="btn" data-form="rec">💡 Посоветовать игру</button><button class="btn primary" data-form="ch">🎯 Заказать игру</button>
       <span class="net-link" data-unf="${f.uid}" style="color:var(--muted);margin-left:6px" title="Удалить из друзей">удалить из друзей</span></div>${body}`;
   }
 
