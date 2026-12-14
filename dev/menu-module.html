@@ -1,0 +1,143 @@
+<!-- ===================== МЕНЮ v17.7: ⚙ Настройки, ▶ Продолжить, 🏆 Прогресс, сворачиваемые блоки ===================== -->
+<style>
+.set-gear{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:17px;cursor:pointer;margin-right:8px;display:flex;align-items:center;justify-content:center}
+.set-gear:hover{border-color:var(--accent);color:var(--accent)}
+.setm{width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column}
+.setm .set-tabs{display:flex;gap:6px;padding:0 20px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.setm .set-tabs button{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;font-weight:600}
+.setm .set-tabs button.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.setm .set-body{overflow:auto;padding:16px 20px 20px}
+.setm .set-pane{display:none;flex-direction:column;gap:8px}
+.setm .set-pane.on{display:flex}
+.setm .set-pane .g{display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;color:var(--text);font-size:14px;margin:0;height:auto;width:auto}
+.setm .set-pane .g:hover{border-color:var(--accent)}
+.setm .set-pane .g span{margin-left:auto}
+.setm .set-note{color:var(--muted);font-size:12.5px;margin:2px 2px 6px;line-height:1.45}
+.setm .set-ver{color:var(--muted);font-size:13px}
+aside h4.coll-h{cursor:pointer;user-select:none}
+aside h4.coll-h::after{content:"▾";margin-left:6px;opacity:.6;display:inline-block;transition:transform .15s}
+aside h4.coll-h.closed::after{transform:rotate(-90deg)}
+aside .coll-box.closed{display:none}
+aside #stats{display:none}
+/* ▶ Продолжить — полоса последних игр над полкой */
+.cont{margin:0 0 18px}
+.cont-h{display:flex;align-items:baseline;gap:10px;margin:2px 0 10px}
+.cont-h b{font-size:16px}
+.cont-h span{color:var(--muted);font-size:12.5px}
+.cont-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.cont-it{display:flex;gap:12px;align-items:stretch;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);cursor:pointer;position:relative;transition:transform .15s,border-color .15s}
+.cont-it:hover{transform:translateY(-2px);border-color:var(--accent)}
+.cont-it .cv{width:78px;flex:none;aspect-ratio:2/3;border-radius:8px;background:#222 center/cover;box-shadow:0 6px 14px #0008}
+.cont-it .in{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.cont-it .t{font-weight:700;font-size:14px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cont-it .m{color:var(--muted);font-size:12px}
+.cont-it .n{color:#ffc56b;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cont-it .play{margin-top:auto;align-self:flex-start;padding:6px 12px;border-radius:9px;border:0;background:var(--accent);color:#1a1206;font-weight:800;cursor:pointer}
+.prog-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.prog-tabs button{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:700;cursor:pointer}
+.prog-tabs button.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+</style>
+<div class="back" id="setBack"><div class="modal setm">
+  <h3 style="display:flex;align-items:center">⚙ Настройки<span style="flex:1"></span><span class="set-ver" id="setVer"></span><button class="btn" id="setX" style="padding:4px 10px;margin-left:10px">✕</button></h3>
+  <div class="set-tabs" id="setTabs"><button data-st="pc" class="on">💻 Игры и ПК</button><button data-st="look">🎨 Вид и звук</button><button data-st="data">💾 Данные</button><button data-st="about">ℹ О программе</button></div>
+  <div class="set-body">
+    <div class="set-pane on" data-sp="pc"><div class="set-note">Поиск игр на компьютере, часы и достижения.</div></div>
+    <div class="set-pane" data-sp="look"><div class="set-note">Как выглядит и звучит Игротека.</div></div>
+    <div class="set-pane" data-sp="data"><div class="set-note">Список копируется сам при каждом запуске. Здесь можно вернуть прошлый список или сохранить копию в файл.</div></div>
+    <div class="set-pane" data-sp="about"></div>
+  </div>
+</div></div>
+<script>
+"use strict";
+(() => {
+  const g$ = id => document.getElementById(id);
+  const mv = (id, pane) => { const el = g$(id); if(el) document.querySelector(`#setBack [data-sp="${pane}"]`).appendChild(el); return el; };
+  function setTab(k){ document.querySelectorAll("#setTabs button").forEach(b=>b.classList.toggle("on", b.dataset.st===k));
+    document.querySelectorAll("#setBack .set-pane").forEach(p=>p.classList.toggle("on", p.dataset.sp===k)); }
+  function openSet(tab){ setTab(tab||"pc"); try{ g$("setVer").textContent = "v" + IGROTEKA_VERSION; }catch(e){} g$("setBack").classList.add("show"); }
+  function closeSet(){ g$("setBack").classList.remove("show"); }
+  window.openSettings = openSet;
+  function build(){
+    const aside = document.querySelector("aside"); if(!aside || aside.dataset.menu17) return; aside.dataset.menu17 = "1";
+    // ⚙ в шапке, перед профилем
+    const prof = document.querySelector("header .prof");
+    const gear = document.createElement("button"); gear.className = "set-gear"; gear.id = "setBtn"; gear.title = "Настройки"; gear.textContent = "⚙";
+    gear.onclick = () => openSet(); if(prof) prof.parentNode.insertBefore(gear, prof);
+    // всё редкое — в окно настроек (кнопки переезжают вместе со своими обработчиками)
+    ["scanBtn","pcBtn","dupBtn","keyBtn","raBtn"].forEach(id=>mv(id,"pc"));
+    ["skinBtn"].forEach(id=>mv(id,"look"));
+    const snd = document.createElement("div"); snd.className = "g"; snd.textContent = "🔊 Звуки"; snd.onclick = () => { closeSet(); const s = g$("sndBtn"); if(s) s.click(); };
+    document.querySelector('#setBack [data-sp="look"]').appendChild(snd);
+    ["restoreListBtn","exportBtn","importBtn","importFile"].forEach(id=>mv(id,"data"));
+    ["newsBtn","updCheck","helpBtn"].forEach(id=>mv(id,"about"));
+    // заголовки пустых блоков убираем
+    aside.querySelectorAll("h4").forEach(h=>{ if(/^(Компьютер|Резервная копия)$/i.test(h.textContent.trim())) h.remove(); });
+    // Итоги / Награды / Альбом — внутри «🏆 Прогресс»
+    ["statsBtn","awardsBtn","albumBtn"].forEach(id=>{ const el = g$(id); if(el) el.style.display = "none"; });
+    // новые пункты сверху: ▶ Продолжить, 🎲, 🏆 Прогресс, 🛒
+    const first = aside.firstElementChild;
+    const mk = (id, txt, title, fn) => { const d = document.createElement("div"); d.className = "g"; d.id = id; d.textContent = txt; d.title = title; d.onclick = fn; return d; };
+    const cont = mk("contBtn", "▶ Продолжить", "Главная: последние игры и вся полка", () => {
+      Object.assign(ui, {view:"list", genre:"*", status:"*", src:"", list:"", series:"", q:""}); const q = g$("q"); if(q) q.value = ""; render(); document.querySelector("main").scrollTop = 0; });
+    const prog = mk("progBtn", "🏆 Прогресс", "Итоги, паспорт, альбом карточек и награды", () => { if(!/^(stats|awards)$/.test(ui.view)){ ui.view = "stats"; } render(); document.querySelector("main").scrollTop = 0; });
+    aside.insertBefore(cont, first);
+    const pick = g$("pickBtn"), cat = g$("catBtn");
+    if(pick) aside.insertBefore(pick, first); aside.insertBefore(prog, first); if(cat) aside.insertBefore(cat, first);
+    // сворачиваемые блоки: Жанры, Серии, Подборки
+    let closed = {}; try{ closed = JSON.parse(localStorage.getItem("igroteka.coll")||"{}")||{}; }catch(e){}
+    const coll = (h, boxes, key) => { if(!h) return; h.classList.add("coll-h");
+      const apply = () => { h.classList.toggle("closed", !!closed[key]); boxes.forEach(b=>b && b.classList.toggle("closed", !!closed[key])); };
+      boxes.forEach(b=>b && b.classList.add("coll-box"));
+      h.addEventListener("click", e => { if(e.target.closest(".h4b")) return; closed[key] = !closed[key]; try{ localStorage.setItem("igroteka.coll", JSON.stringify(closed)); }catch(er){} apply(); });
+      apply(); };
+    const hs = [...aside.querySelectorAll("h4")];
+    coll(hs.find(h=>/Жанры/.test(h.textContent)), [g$("genres")], "genres");
+    coll(g$("seriesH"), [g$("seriesList")], "series");
+    coll(hs.find(h=>/Подборки/.test(h.textContent)), [g$("lists"), g$("newList")], "lists");
+    // окно настроек
+    g$("setX").onclick = closeSet;
+    g$("setBack").addEventListener("mousedown", e => { if(e.target.id==="setBack") closeSet(); });
+    g$("setTabs").onclick = e => { const b = e.target.closest("[data-st]"); if(b) setTab(b.dataset.st); };
+    // кнопки, открывающие свои окна или страницы, закрывают настройки
+    g$("setBack").addEventListener("click", e => { const it = e.target.closest(".g"); if(it && !it.closest("#setTabs")) setTimeout(closeSet, 0); });
+    window.addEventListener("keydown", e => { if(e.key==="Escape" && g$("setBack").classList.contains("show")){ closeSet(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    try{ window.render(); }catch(e){}
+  }
+  // полоса «Продолжить» и вкладки «Прогресс» — после каждой перерисовки
+  const home = () => (!ui.view || ui.view==="list") && ui.genre==="*" && ui.status==="*" && !ui.src && !ui.list && !ui.series && !(g$("q")||{}).value && !document.body.classList.contains("fview");
+  function contStrip(){
+    const c = g$("content"); if(!c || c.querySelector(".cont")) return;
+    const gs = lib.games.filter(g=>g.status!=="done" && g.status!=="wish" && (g.status==="playing" || (typeof lastOf==="function" && lastOf(g))))
+      .sort((a,b)=>((b.status==="playing")-(a.status==="playing")) || String(lastOf(b)||"").localeCompare(String(lastOf(a)||""))).slice(0,4);
+    if(!gs.length) return;
+    const fmt = s => { if(!s) return ""; const d = new Date(s); return isNaN(d) ? "" : "был " + d.toLocaleDateString("ru",{day:"numeric",month:"short"}); };
+    const el = document.createElement("div"); el.className = "cont";
+    el.innerHTML = `<div class="cont-h"><b>▶ Продолжить</b><span>последние игры</span></div><div class="cont-row">${gs.map(g=>{ const cv = coverList(g)[0];
+      return `<div class="cont-it" data-cid="${g.id}"><div class="cv" style="${cv?`background-image:url('${esc(cv).replace(/'/g,"%27")}')`:""}"></div><div class="in">
+        <div class="t">${esc(g.title)}</div><div class="m">${(STATUS[g.status]||{}).label||""}${H(g)?" · "+fmtH(H(g)):""}${lastOf(g)?" · "+fmt(lastOf(g)):""}</div>
+        ${g.stopNote?`<div class="n" title="${esc(g.stopNote)}">📍 ${esc(g.stopNote)}</div>`:""}<button class="play" data-play="${g.id}">▶ Играть</button></div></div>`; }).join("")}</div>`;
+    el.addEventListener("click", e => { if(e.target.closest("[data-play]")) return; const it = e.target.closest("[data-cid]"); if(!it) return;
+      try{ SND.press(); }catch(er){} openEditor(lib.games.find(g=>g.id===it.dataset.cid)); });
+    c.insertBefore(el, c.firstChild);
+  }
+  function progTabs(){
+    const c = g$("content"); if(!c || c.querySelector(".prog-tabs")) return;
+    const t = document.createElement("div"); t.className = "prog-tabs";
+    t.innerHTML = `<button data-pt="stats" class="${ui.view==="stats"?"on":""}">📊 Итоги</button><button data-pt="pass">🪪 Паспорт</button><button data-pt="album">🃏 Альбом</button><button data-pt="awards" class="${ui.view==="awards"?"on":""}">🏅 Награды</button>`;
+    t.onclick = e => { const b = e.target.closest("[data-pt]"); if(!b) return; const k = b.dataset.pt;
+      if(k==="pass"){ if(window.openPassport) openPassport(); else toast("Паспорт доступен после входа в сеть"); return; }
+      if(k==="album"){ const a = g$("albumBtn"); if(a) a.click(); return; }
+      ui.view = k; render(); document.querySelector("main").scrollTop = 0; };
+    c.insertBefore(t, c.firstChild);
+  }
+  function after(){ try{
+    const pb = g$("progBtn"), cb = g$("contBtn");
+    if(pb) pb.classList.toggle("on", /^(stats|awards)$/.test(ui.view));
+    if(cb) cb.classList.toggle("on", home());
+    if(/^(stats|awards)$/.test(ui.view) && !document.body.classList.contains("fview")) progTabs();
+    else if(home()) contStrip();
+  }catch(e){} }
+  try{ const _r = window.render; window.render = function(){ try{ if(ui.src && typeof SRC!=="undefined" && !SRC[ui.src]) ui.src = ""; }catch(e){} const r = _r.apply(this, arguments); after(); return r; }; }catch(e){}
+  setTimeout(build, 50);
+})();
+</script>
