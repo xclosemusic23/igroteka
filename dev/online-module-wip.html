@@ -154,10 +154,31 @@ body.nfp-open .toolbar{flex-wrap:wrap}
 .fbfilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .msg .chatlink{color:#7fb8ff;text-decoration:underline;cursor:pointer;word-break:break-all}
 .msg.me .chatlink{color:#ffc56b}
+/* ---------- чат v17.7: реакции, прочитано, печатает, картинки, приглашения, события ---------- */
+.msgw{display:flex;flex-direction:column;align-items:flex-start;max-width:85%;position:relative}
+.msgw.me{align-self:flex-end;align-items:flex-end}
+.msgw .msg{max-width:100%}
+.msg .chatimg{display:block;max-width:220px;max-height:200px;border-radius:8px;margin:2px 0 4px;cursor:zoom-in}
+.msg.inv{border:1px solid var(--accent);background:linear-gradient(180deg,#2a2216,#201a10)}
+.msg.inv .ib{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.msg.inv .ib button{padding:5px 10px;font-size:12.5px}
+.msg.ev{align-self:center;background:none;color:var(--muted);font-size:12px;font-style:italic;padding:2px 6px;text-align:center}
+.msg small .rd{margin-left:4px;letter-spacing:-2px} .msg small .rd.on{color:#6fb7ff}
+.res{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.res span{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 6px;font-size:12px;cursor:pointer}
+.res span.mine{border-color:var(--accent)}
+.rebtn{position:absolute;top:2px;opacity:0;transition:opacity .15s;background:var(--panel2);border:1px solid var(--line);border-radius:10px;font-size:12px;cursor:pointer;padding:1px 5px;color:var(--muted)}
+.msgw:not(.me) .rebtn{right:-26px} .msgw.me .rebtn{left:-26px}
+.msgw:hover .rebtn{opacity:1}
+.repick{position:absolute;top:-34px;z-index:5;display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:3px 6px;box-shadow:0 6px 18px #000a}
+.msgw:not(.me) .repick{left:0} .msgw.me .repick{right:0}
+.repick b{cursor:pointer;font-size:18px;padding:0 2px;transition:transform .1s} .repick b:hover{transform:scale(1.3)}
+.typing{color:var(--accent)!important}
+.chatin .cbtn2{padding:0 10px;font-size:16px}
 </style>
 
 <div class="back" id="fbBack"><div class="modal fbm"><h3 id="fbTitle" style="display:flex;align-items:center">✉ Написать разработчику<span style="flex:1"></span><button class="btn" id="fbX" style="padding:4px 10px">✕</button></h3><div class="fbbody" id="fbBody"></div></div></div>
-<input type="file" id="fbFile" accept="image/*" style="display:none">
+<input type="file" id="fbFile" accept="image/*" style="display:none"><input type="file" id="chatFile" accept="image/*" style="display:none">
 <div class="back" id="netBack">
   <div class="modal small-modal" style="width:min(440px,100%)">
     <h3>☁ Игротека в сети</h3>
@@ -445,11 +466,16 @@ const NET = (() => {
       // чат открыт, но окно Игротеки свёрнуто/не в фокусе — всё равно звук (v17.5)
       if(seen && seen.ready && f.msgsLoaded && chatOpenFor(f.uid) && !document.hasFocus() && f.msgs.some(x=>!old.has(x.id) && x.from !== me.uid)) try{ SND.notify(true); }catch(e){}
       if(seen && seen.ready && f.msgsLoaded) for(const x of f.msgs) if(!old.has(x.id) && x.from !== me.uid && !chatOpenFor(f.uid))
-        pop(`💬 <b>${E(f.nick)}</b>: ${E(x.text.length>80 ? x.text.slice(0,80)+"…" : x.text)}`, {av: f.av, msg: true, go: () => openChat(f.uid)});
+        pop(x.kind==="inv" ? `🎮 <b>${E(f.nick)}</b> зовёт поиграть<br>${E((x.game&&x.game.t)||"")}` : x.kind==="ev" ? `<b>${E(f.nick)}</b> ${E(x.text||"")}`
+          : `💬 <b>${E(f.nick)}</b>: ${x.img && !x.text ? "📷 картинка" : E(String(x.text||"").length>80 ? x.text.slice(0,80)+"…" : (x.text||""))}`,
+          {av: f.av, msg: true, cover: x.game && x.game.c, go: () => openChat(f.uid), ms: x.kind==="inv" ? 15000 : undefined});
       f.msgsLoaded = true;
       if(chatOpenFor(f.uid)) markRead(f);
       refresh(); }, e => console.warn("chat", e));
-    f.unsub = () => { u1(); u2(); u3(); };
+    // прочитано / печатает (документ chats/{pid}: r_<uid>, t_<uid>)
+    f.meta = {};
+    const u4 = F.onSnapshot(d("chats", f.pid), s => { f.meta = s.exists() ? s.data({serverTimestamps:"estimate"}) : {}; if(view.chat===f.uid && $("#chatLog")) updateChat(true); }, ()=>{});
+    f.unsub = () => { u1(); u2(); u3(); u4(); };
   }
   const byTime = (a,b) => ((b.created&&b.created.toMillis&&b.created.toMillis())||Date.now()) - ((a.created&&a.created.toMillis&&a.created.toMillis())||Date.now());
   function notifyNew(arr, text, tag=""){
@@ -509,7 +535,7 @@ const NET = (() => {
   let lastDoneMine = null, doneSet = null;
   function trackDone(){
     const now = new Set(lib.games.filter(g=>g.status==="done").map(g=>g.id));
-    if(doneSet){ for(const id of now) if(!doneSet.has(id)){ const g = lib.games.find(x=>x.id===id); lastDoneMine = {t: g.title, c: coverOf(g), at: Date.now()}; pushStatus(); } }
+    if(doneSet){ for(const id of now) if(!doneSet.has(id)){ const g = lib.games.find(x=>x.id===id); lastDoneMine = {t: g.title, c: coverOf(g), at: Date.now()}; pushStatus(); chatEvent(`прошёл ${g.title} 🏆`); } }
     doneSet = now;
   }
   window.addEventListener("beforeunload", () => pushStatus(true));
@@ -602,7 +628,11 @@ const NET = (() => {
     try{ await F.addDoc(F.collection(db, "inbox"), x); view.form = null; renderFr();
       toast(type==="ch" ? `🎯 Вызов отправлен: ${f.nick}` : `💡 Совет отправлен: ${f.nick}`); }catch(e){ toast(errText(e), true); }
   }
-  async function setSt(x, status, extra){ try{ x.status = status; await F.updateDoc(d("inbox", x.id), Object.assign({status, updated: F.serverTimestamp(), ext: false}, extra||{})); }catch(e){ toast(errText(e), true); } }
+  async function setSt(x, status, extra){ try{ x.status = status; await F.updateDoc(d("inbox", x.id), Object.assign({status, updated: F.serverTimestamp(), ext: false}, extra||{}));
+      if(x.type==="ch"){ const other = x.from===me.uid ? x.to : x.from, gm = x.game||"";
+        const t = status==="accepted" ? `принял вызов «${gm}»` : status==="done" ? `выполнил вызов «${gm}» 🏆` : status==="confirmed" ? `засчитал вызов «${gm}» ✅` : "";
+        if(t) chatEvent(t, [other]); }
+    }catch(e){ toast(errText(e), true); } }
   function askDate(title, val){
     return new Promise(res => {
       $("#askTitle").textContent = title;
@@ -809,28 +839,77 @@ const NET = (() => {
   const chatUnreadAll = () => [...friends.values()].reduce((a,f)=>a+unreadOf(f), 0);
   const chatOpenFor = uid => view.chat===uid && view.tab==="friends" && $("#frBack").classList.contains("show") && document.hasFocus();
   function markRead(f){
-    const last = Math.max(0, ...(f.msgs||[]).map(msOf));
-    if(last > (readMap[f.pid]||0)){ readMap[f.pid] = last; setS(K_READ, JSON.stringify(readMap)); foot(); }
+    const last = Math.max(0, ...(f.msgs||[]).filter(m=>m.from!==me?.uid).map(msOf), 0);
+    if(last > (readMap[f.pid]||0)){ readMap[f.pid] = last; setS(K_READ, JSON.stringify(readMap)); foot();
+      F.setDoc(d("chats", f.pid), {["r_"+me.uid]: F.serverTimestamp()}, {merge:true}).catch(()=>{}); }
+  }
+  const metaMs = (f, k) => { const v = f.meta && f.meta[k]; return v && v.toMillis ? v.toMillis() : 0; };
+  let typingSent = 0;
+  function sendTyping(){ const f = friends.get(view.chat); if(!f || Date.now()-typingSent < 3000) return; typingSent = Date.now();
+    F.setDoc(d("chats", f.pid), {["t_"+me.uid]: F.serverTimestamp()}, {merge:true}).catch(()=>{}); }
+  setInterval(() => { const f = view.chat && friends.get(view.chat); const st = $("#chatSt"); if(f && st) st.innerHTML = chatStatus(f); }, 1500);
+  function chatStatus(f){ return (Date.now() - metaMs(f, "t_"+f.uid) < 6000) ? `<small class="typing">печатает…</small>` : lastSeenText(f); }
+  const RE = ["👍","🔥","😂","❤️","😮","😢"];
+  async function react(f, mid, emo){
+    const m = (f.msgs||[]).find(x=>x.id===mid); if(!m) return; const cur = m.re && m.re[me.uid];
+    try{ await F.updateDoc(d("chats", f.pid, "msgs", mid), {["re."+me.uid]: cur===emo ? F.deleteField() : emo}); }
+    catch(e){ toast(e && e.code==="permission-denied" ? "Реакции заработают после обновления правил Firebase" : errText(e), true); }
+  }
+  async function sendRaw(f, data){
+    await F.addDoc(F.collection(db, "chats", f.pid, "msgs"), Object.assign({from: me.uid, text: "", at: F.serverTimestamp()}, data));
+  }
+  // событие в чатах со всеми друзьями: «прошёл …», «принял вызов …»
+  function chatEvent(text, uids){ if(!me || !myUser || !F) return;
+    for(const f of friends.values()) if(!uids || uids.includes(f.uid)) sendRaw(f, {kind:"ev", text}).catch(()=>{}); }
+  async function sendImage(file){ const f = friends.get(view.chat); if(!f || !file) return;
+    try{ const img = await fbShrink(file); await sendRaw(f, {img}); SND && SND.press && SND.press(); }
+    catch(e){ toast(e && e.code==="permission-denied" ? "Картинки заработают после обновления правил Firebase" : "Не получилось отправить картинку", true); } }
+  async function inviteGame(){
+    const f = friends.get(view.chat); if(!f) return;
+    const pool = [...lib.games].filter(g=>g.status!=="wish").sort((a,b)=>((b.status==="playing")-(a.status==="playing")) || String(lastOf(b)||"").localeCompare(String(lastOf(a)||""))).slice(0,12);
+    if(!pool.length) return toast("В списке пока нет игр", true);
+    const html = `Во что позвать ${E(f.nick)}?<div style="max-height:46vh;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px">${pool.map((g,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer">
+      <input type="radio" name="ig" value="${g.id}" ${i===0?"checked":""}><b>${E(g.title)}</b><span style="margin-left:auto;color:var(--muted);font-size:12px">${E((STATUS[g.status]||{}).label||"")}</span></label>`).join("")}</div>`;
+    if(!(await ask("🎮 Позвать поиграть", html, "Позвать", "Отмена"))) return;
+    const id = (document.querySelector('#askText input[name=ig]:checked')||{}).value, g = lib.games.find(x=>x.id===id); if(!g) return;
+    try{ await sendRaw(f, {kind:"inv", text:`🎮 Зову в ${g.title}`, game:{t:g.title, ap: appidOf(g)||0, c: coverOf(g)||""}}); SND && SND.press && SND.press(); }
+    catch(e){ toast(e && e.code==="permission-denied" ? "Приглашения заработают после обновления правил Firebase" : errText(e), true); }
+  }
+  function acceptInvite(f, mid){
+    const m = (f.msgs||[]).find(x=>x.id===mid); if(!m || !m.game) return; const gm = m.game;
+    const mine = lib.games.find(x=>(gm.ap && appidOf(x)===gm.ap) || norm(cleanT(x.title))===norm(cleanT(gm.t)));
+    if(mine && typeof launchGame==="function"){ launchGame(mine); return; }
+    if(gm.ap){ toast("Этой игры нет в твоём списке — открываю её в Steam"); openUrl("https://store.steampowered.com/app/"+gm.ap+"/"); }
+    else toast("Этой игры нет в твоём списке", true);
   }
   function openChat(uid){ view.tab = "friends"; view.chat = uid; view.form = null; view.avmenu = false; $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr(); relayout();
     setTimeout(()=>{ const t = $("#chatIn"); t && t.focus(); }, 60); }
   function chatHTML(f){
-    return `<div class="chatw"><div class="chat-head"><button class="btn" data-chatback="1">←</button>${avatar(f, true)}<div style="min-width:0;flex:1"><b>${E(f.nick)}</b><div id="chatSt">${lastSeenText(f)}</div></div>
+    return `<div class="chatw"><div class="chat-head"><button class="btn" data-chatback="1">←</button>${avatar(f, true)}<div style="min-width:0;flex:1"><b>${E(f.nick)}</b><div id="chatSt">${chatStatus(f)}</div></div>
       <button class="btn" data-fr="${f.uid}" title="Открыть полку">📚 Полка</button></div>
       <div class="chatlog" id="chatLog"></div>
-      <div class="chatin"><textarea id="chatIn" maxlength="1000" placeholder="Сообщение… (Enter — отправить, Shift+Enter — новая строка)"></textarea><button class="btn primary" id="chatSend" title="Отправить">➤</button></div></div>`;
+      <div class="chatin"><button class="btn cbtn2" id="chatInv" title="Позвать поиграть">🎮</button><button class="btn cbtn2" id="chatImg" title="Отправить картинку (или Ctrl+V)">📎</button><textarea id="chatIn" maxlength="1000" placeholder="Сообщение…" title="Enter — отправить, Shift+Enter — новая строка, Ctrl+V — картинка"></textarea><button class="btn primary" id="chatSend" title="Отправить">➤</button></div></div>`;
   }
   function updateChat(force){
     const f = friends.get(view.chat), L = $("#chatLog"); if(!f || !L) return;
-    const st = $("#chatSt"); if(st) st.innerHTML = lastSeenText(f);
-    const key = (f.msgs||[]).map(m=>m.id+":"+(m.at?1:0)).join(",");
+    const st = $("#chatSt"); if(st) st.innerHTML = chatStatus(f);
+    const readT = metaMs(f, "r_"+f.uid);
+    const key = (f.msgs||[]).map(m=>m.id+":"+(m.at?1:0)+":"+JSON.stringify(m.re||{})).join(",") + "|" + readT;
     if(!force && L.dataset.k === key) return;
     const atBottom = force || L.scrollHeight - L.scrollTop - L.clientHeight < 60;
     let day = "", html = "";
     for(const m of (f.msgs||[])){
       const dt = new Date(msOf(m)), dk = dt.toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
       if(dk !== day){ day = dk; html += `<div class="msg day">${dk}</div>`; }
-      html += `<div class="msg${m.from===me.uid?" me":""}">${linkify(m.text)}<small>${dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</small></div>`;
+      const mine = m.from===me.uid, tm = dt.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+      if(m.kind==="ev"){ html += `<div class="msg ev">${E(mine ? (myUser.nick||"Я") : f.nick)} ${E(m.text||"")} · ${tm}</div>`; continue; }
+      const rd = mine ? `<span class="rd${readT >= msOf(m) ? " on" : ""}" title="${readT >= msOf(m) ? "Прочитано" : "Отправлено"}">${readT >= msOf(m) ? "✓✓" : "✓"}</span>` : "";
+      const cnt = {}; for(const [u,e] of Object.entries(m.re||{})) (cnt[e] = cnt[e] || []).push(u);
+      const res = Object.keys(cnt).length ? `<div class="res">${Object.entries(cnt).map(([e,us])=>`<span data-re="${e}" data-mid="${m.id}" class="${us.includes(me.uid)?"mine":""}">${e}${us.length>1?" "+us.length:""}</span>`).join("")}</div>` : "";
+      const body = m.kind==="inv"
+        ? `🎮 ${mine ? "Ты позвал" : E(f.nick)+" зовёт"} в <b>${E((m.game&&m.game.t)||"")}</b>${mine ? "" : `<div class="ib"><button class="btn primary" data-inv="${m.id}">▶ Запустить</button></div>`}`
+        : `${m.img ? `<img class="chatimg" src="${E(m.img)}" data-fbz="1">` : ""}${linkify(m.text||"")}`;
+      html += `<div class="msgw${mine?" me":""}" data-mw="${m.id}"><div class="msg${mine?" me":""}${m.kind==="inv"?" inv":""}">${body}<small>${tm}${rd}</small></div>${res}<span class="rebtn" data-repick="${m.id}" title="Реакция">😊</span></div>`;
     }
     L.innerHTML = html || `<div class="nf-empty" style="padding:20px 6px">Сообщений пока нет.<br>Напиши ${E(f.nick)} первым 🙂</div>`;
     L.dataset.k = key;
@@ -948,7 +1027,24 @@ const NET = (() => {
     ["netMail","netPass","netNick"].forEach(id=>$("#"+id).onkeydown=e=>{ if(e.key==="Enter") submit(); });
     $("#nfClose").onclick = closePanel;
     document.querySelectorAll(".nf-tab").forEach(b=>b.onclick=()=>{ view.tab=b.dataset.ft; renderFr(); });
-    $("#frBack").addEventListener("click", e => { const a = e.target.closest(".chatlink"); if(a){ e.preventDefault(); return openChatLink(a.dataset.url); } return onClick(e); });
+    $("#frBack").addEventListener("click", e => { const a = e.target.closest(".chatlink"); if(a){ e.preventDefault(); return openChatLink(a.dataset.url); }
+      const f = view.chat && friends.get(view.chat);
+      if(f){
+        const rp = e.target.closest("[data-repick]");
+        if(rp){ document.querySelectorAll(".repick").forEach(x=>x.remove()); const w = rp.closest(".msgw"); const pk = document.createElement("div"); pk.className = "repick";
+          pk.innerHTML = RE.map(x=>`<b data-re="${x}" data-mid="${rp.dataset.repick}">${x}</b>`).join(""); w.appendChild(pk); return; }
+        const r = e.target.closest("[data-re]"); if(r){ document.querySelectorAll(".repick").forEach(x=>x.remove()); return react(f, r.dataset.mid, r.dataset.re); }
+        const iv = e.target.closest("[data-inv]"); if(iv) return acceptInvite(f, iv.dataset.inv);
+        const zi = e.target.closest(".chatimg"); if(zi){ const im = $("#avBigImg"); im.classList.add("fbbig"); im.src = zi.src; $("#avBigName").textContent = ""; $("#avBigBack").classList.add("show"); return; }
+        if(e.target.id==="chatInv") return inviteGame();
+        if(e.target.id==="chatImg") return $("#chatFile").click();
+        if(!e.target.closest(".repick")) document.querySelectorAll(".repick").forEach(x=>x.remove());
+      }
+      return onClick(e); });
+    $("#frBack").addEventListener("input", e => { if(e.target.id==="chatIn") sendTyping(); });
+    $("#frBack").addEventListener("paste", e => { if(e.target.id!=="chatIn") return; const it = [...((e.clipboardData||{}).items||[])].find(x=>x.type && x.type.startsWith("image/"));
+      if(it){ e.preventDefault(); sendImage(it.getAsFile()); } });
+    $("#chatFile").onchange = e => { const fl = e.target.files[0]; e.target.value = ""; if(fl) sendImage(fl); };
     $("#frBack").addEventListener("change", async e => {
       if(e.target.id==="nsPop"){ setS(K_POP, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Всплывающие уведомления включены" : "Всплывающие уведомления выключены"); }
       if(e.target.id==="nsAuto"){ setS(K_AUTO, e.target.checked ? "1" : "0"); toast(e.target.checked ? "Игротека будет сама заходить в сеть при запуске" : "При запуске Игротека будет в офлайне — в сеть заходишь сам"); }
