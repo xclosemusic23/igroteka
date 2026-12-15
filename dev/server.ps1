@@ -519,7 +519,8 @@ function Handle($req) {
         if (-not $appid -and -not $name) { SendText $st '400 Bad Request' 'нет игры'; return }
         $ad = Join-Path $data 'animcovers'; New-Item -ItemType Directory -Force -Path $ad | Out-Null
         $id = if ($appid) { "s$appid" } else { 'n' + ([BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($utf8.GetBytes($name.ToLower()))) -replace '-','').Substring(0,16) }
-        $have = Get-ChildItem -LiteralPath $ad -Filter "$id.*" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        $have = Get-ChildItem -LiteralPath $ad -Filter "$id.*" -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.tmp' } | Select-Object -First 1
+        if ($have -and $have.Length -gt 15MB) { Remove-Item -LiteralPath $have.FullName -Force; $have = $null }   # слишком тяжёлая — заменим лёгкой
         if ($have) { if ($have.Extension -eq '.none') { SendJson $st @{ none = $true }; return }; SendJson $st @{ file = "data/animcovers/$($have.Name)" }; return }
         $hdr = @{ Authorization = "Bearer $key" }; $api = 'https://www.steamgriddb.com/api/v2'
         try {
@@ -530,7 +531,15 @@ function Handle($req) {
             $gu = "$api/grids/game/$($gid)?types=animated&dimensions=600x900,342x482,660x930"
           }
           $gr = Invoke-RestMethod -Uri $gu -Headers $hdr -TimeoutSec 15 -UseBasicParsing
-          $it = @($gr.data | Where-Object { $_.url -and -not $_.nsfw -and -not $_.humor } | Sort-Object -Property score -Descending)[0]
+          # лёгкие сначала: видео webm, потом webp, потом png; меньший размер; лучшая оценка. Файл больше 12 МБ не берём.
+          $rank = { param($x) $m = [string]$x.mime; $(if ($m -match 'webm') { 0 } elseif ($m -match 'webp') { 1 } else { 2 }) }
+          $cands = @($gr.data | Where-Object { $_.url -and -not $_.nsfw -and -not $_.humor } | Sort-Object @{Expression={ & $rank $_ }}, @{Expression={ [int]$_.width }}, @{Expression={ [int]$_.score }; Descending=$true})
+          $it = $null
+          foreach ($c in ($cands | Select-Object -First 6)) {
+            if ([string]$c.url -notmatch '^https://[a-z0-9.-]*steamgriddb\.com/') { continue }
+            $len = 0; try { $hr = Invoke-WebRequest -Uri ([string]$c.url) -Method Head -TimeoutSec 10 -UseBasicParsing; $len = [long]($hr.Headers['Content-Length'] | Select-Object -First 1) } catch {}
+            if ($len -gt 0 -and $len -le 12MB) { $it = $c; break }
+          }
           if (-not $it) { [IO.File]::WriteAllText((Join-Path $ad "$id.none"), ''); SendJson $st @{ none = $true }; return }
           $ext = switch -regex ([string]$it.mime) { 'webm' { 'webm' } 'png' { 'png' } default { 'webp' } }
           if ([string]$it.url -notmatch '^https://[a-z0-9.-]*steamgriddb\.com/') { SendJson $st @{ none = $true }; return }
