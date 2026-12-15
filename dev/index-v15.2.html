@@ -157,6 +157,9 @@ input[type=date]{color-scheme:dark}
 .playrow{margin-top:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .playrow .play{margin-top:0}
 .store-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;background:#ffffff14;border:1px solid #ffffff24;color:#e8e8ee;white-space:nowrap}
+.store-ic,.poster img.store-ic{width:14px;height:14px;display:inline-block;vertical-align:-2px;border-radius:3px;object-fit:contain;position:static}
+.store-dot .store-ic,.poster .store-dot img.store-ic{display:block}
+body.skin-ps1 .poster img.store-ic{position:static;left:auto;top:auto;width:14px;height:14px;z-index:auto}
 .store-dot{position:absolute;bottom:7px;right:7px;z-index:2;font-size:12px;line-height:1;padding:4px 5px;border-radius:9px;background:#000b;pointer-events:auto}
 .card:hover .store-dot,.card:focus .store-dot{opacity:0}
 body.skin-ps1 .poster .store-dot{right:calc(100% - var(--wl) - var(--ww) + 5px);bottom:calc(100% - var(--wt) - var(--wh) + 5px);z-index:5;border-radius:2px}
@@ -1288,7 +1291,7 @@ function cardHTML(g){
       <div class="badge ${g.status}">${s.icon} ${s.label}${pct}</div>
       ${g.rating ? `<div class="rate">★ ${g.rating}</div>` : ""}
       ${saleOf(g) ? `<div class="sale-badge">−${saleOf(g)}%</div>` : ""}
-      ${(()=>{ const so=storeOf(g); return so?`<div class="store-dot st-${so[0]}" title="${so[2]}">${so[1]}</div>`:""; })()}
+      ${(()=>{ const so=storeOf(g); return so?`<div class="store-dot st-${so[0]}" title="${so[2]}">${storeIc(so)}</div>`:""; })()}
       <div class="hover">
         <div class="t">${esc(g.title)}</div>
         <div class="st" style="color:var(--${g.status})">${s.icon} ${s.label}${pct}</div>
@@ -1298,7 +1301,7 @@ function cardHTML(g){
         ${g.stopNote && g.status!=="done" ? `<div class="stopn">📍 ${esc(g.stopNote)}</div>` : ""}
         ${g.series ? `<div class="sern">📚 ${esc(g.series)}${g.seriesNo?" · "+esc(g.seriesNo):""}</div>` : ""}
         <div class="cm ${g.comment?"":"empty"}">${g.comment ? esc(g.comment) : "Комментария пока нет"}</div>
-        <div class="playrow"><button class="play" data-play="${g.id}">▶ Играть</button>${(()=>{ const so=storeOf(g); return so?`<span class="store-chip st-${so[0]}" title="Игра в ${so[2]}">${so[1]} ${so[2]==="Epic Games"?"Epic":so[2]}</span>`:""; })()}</div>
+        <div class="playrow"><button class="play" data-play="${g.id}">▶ Играть</button>${(()=>{ const so=storeOf(g); return so?`<span class="store-chip st-${so[0]}" title="Игра в ${so[2]}">${storeIc(so)} ${so[2]==="Epic Games"?"Epic":so[2]}</span>`:""; })()}</div>
       </div>
     </div>
     <div class="name" title="${esc(g.title)}">${esc(g.title)}</div>
@@ -2021,13 +2024,15 @@ function dupMain(a){ const st = g => (String(g.pcKey||"").startsWith("steam:") |
 // v17.9: откуда игра — для значка на плитке (значки те же, что в «Где игра»)
 function storeOf(g){
   const k = String(g.pcKey||""), L = String(g.launch||"");
-  if(k.startsWith("epic:") || /^com\.epicgames\./i.test(L)) return ["epic","🎮","Epic Games"];
-  if(k.startsWith("gog:") || /goggalaxy:/i.test(L)) return ["gog","🟪","GOG"];
+  if(k.startsWith("epic:") || /^com\.epicgames\./i.test(L)) return ["epic","🎮","Epic Games","https://store.epicgames.com/favicon.ico"];
+  if(k.startsWith("gog:") || /goggalaxy:/i.test(L)) return ["gog","🟪","GOG","https://www.gog.com/favicon.ico"];
   if(g.raId || k.startsWith("ra:")) return ["emu","🕹","Эмулятор"];
-  if(appidOf(g) && !(L && !/^[a-z][a-z0-9.+-]*:\/\//i.test(L))) return ["steam","🟦","Steam"];
+  if(appidOf(g) && !(L && !/^[a-z][a-z0-9.+-]*:\/\//i.test(L))) return ["steam","🟦","Steam","https://store.steampowered.com/favicon.ico"];
   if(g.statKey || (L && !/^[a-z][a-z0-9.+-]*:\/\//i.test(L)) || k.startsWith("pc:") || k.startsWith("port:")) return ["pc","💻","ПК"];
   return null;
 }
+// значок магазина берётся с его сайта (как на вкладке браузера); нет интернета — прежний значок-эмодзи
+const storeIc = so => so[3] ? `<img class="store-ic" src="${so[3]}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${so[1]}'))">` : so[1];
 function srcLabel(g){ const k=String(g.pcKey||""); return k.startsWith("steam:")||appidOf(g) ? "Steam" : k.startsWith("epic:") ? "Epic" : k.startsWith("gog:") ? "GOG" : g.launch ? "ПК" : "вручную"; }
 async function openDups(){
   const groups = dupGroups();
