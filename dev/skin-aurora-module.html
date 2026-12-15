@@ -2,7 +2,7 @@
 <style>
 /* небо, сияние, звёзды, снег, лес и озеро рисуются кодом на <canvas id="auroraSky"> за окном Игротеки */
 body.skin-aurora{
-  --bg:#0a1622; --panel:rgba(14,30,44,.55); --panel2:rgba(255,255,255,.07); --line:rgba(190,235,255,.17);
+  --bg:#0a1622; --panel:rgba(12,27,40,.97);   /* окна (паспорт, альбом, друзья, настройки) — плотные, стекло только у шапки, меню слева и плиток */ --panel2:rgba(255,255,255,.07); --line:rgba(190,235,255,.17);
   --text:#eaf6ff; --muted:#9db7c8; --accent:#ffb454; --accent2:#ffcb80; --aur:#5ef2c2; --aur2:#8b7bff;
   font-family:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
   background:#06101a;
@@ -67,9 +67,9 @@ body.skin-aurora .meta{margin:2px 6px 0;color:#a8c3d3}
 body.skin-aurora .badge{border-radius:999px;background:rgba(8,22,34,.82);border:1px solid rgba(94,242,194,.45)}
 body.skin-aurora .hover{background:rgba(10,24,36,.86);backdrop-filter:blur(10px)}
 body.skin-aurora .bar i{background:linear-gradient(90deg,#5ef2c2,#8b7bff)}
-body.skin-aurora .back{background:rgba(4,12,20,.55);backdrop-filter:blur(6px)}
+body.skin-aurora .back{background:rgba(4,12,20,.72);backdrop-filter:blur(6px)}
 body.skin-aurora .prof-menu{background:rgba(11,26,39,.97)!important}
-body.skin-aurora .modal,body.skin-aurora .prof-menu,body.skin-aurora .sk{background:rgba(12,28,42,.9);backdrop-filter:blur(20px) saturate(1.2);
+body.skin-aurora .modal,body.skin-aurora .prof-menu,body.skin-aurora .sk,body.skin-aurora .pp{background:rgba(12,27,40,.97);backdrop-filter:blur(20px) saturate(1.2);
   border:1px solid rgba(200,240,255,.22);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
 body.skin-aurora .prof-btn{background:rgba(255,255,255,.07);border-color:rgba(94,242,194,.45);box-shadow:0 0 14px rgba(94,242,194,.2)}
 body.skin-aurora .pm-sw.on,body.skin-aurora .pdot.on{background:var(--aur)}
@@ -87,134 +87,64 @@ body.skin-aurora.nfp-open .app{padding-right:380px}
 <canvas id="auroraSky"></canvas>
 <script>
 "use strict";
-/* Северное сияние: ленты сияния, звёзды, падающие звёзды, снег (отлетает от мыши), лес и замёрзшее озеро; день/ночь по часам.
-   Рисуется только когда тема включена и окно видно; 30 кадров/с, в пониженном разрешении; при «уменьшить движение» в Windows — неподвижная картинка. */
+/* «Северное сияние» v3 (15.12): фон — кинокадр из ComfyUI (лес, горы, замёрзшее озеро), сияние вынесено в отдельный слой.
+   Живое: сияние медленно течёт волной (вверху сильнее, у гор почти неподвижно; отражение во льду — зеркально) и чуть «дышит»;
+   снег разлетается от мышки. Без мерцания: всё плавное, ~30 кадров/с, стоп, когда окно скрыто или тема другая. */
 (() => {
+  const SRC = {base: "data/skins/aurora-base.jpg", glow: "data/skins/aurora-glow.jpg"};
   const cv = document.getElementById("auroraSky"), ctx = cv.getContext("2d");
   const on = () => document.body.classList.contains("skin-aurora");
   const still = () => { try{ return matchMedia("(prefers-reduced-motion: reduce)").matches || localStorage.getItem("igroteka.lessAnim")==="1"; }catch(e){ return false; } };
-  const SC = 0.6;                    // разрешение холста относительно окна (экономим видеокарту)
-  let W = 0, H = 0, horizon = 0, land = null, stars = [], snow = [], shoot = [], mouse = {x:-999, y:-999}, raf = 0, last = 0, t = 0, doneSeen = -1;
+  const SC = 0.75;
+  const HZ = 0.60;              // линия горизонта на картинке (берег), доля высоты
+  let gbuf = null, gctx = null, W = 0, H = 0, base = null, glow = null, ready = 0, fit = null, snow = [], mouse = {x:-999, y:-999}, raf = 0, last = 0, t = 0;
+  const load = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  Promise.all([load(SRC.base), load(SRC.glow)]).then(([b, g]) => { base = b; glow = g; ready = 1; resize(); start(); });
   const rnd = (a,b) => a + Math.random()*(b-a);
-  function hourMix(){   // 0 — глубокая ночь, 1 — день
-    const d = new Date(), h = d.getHours() + d.getMinutes()/60;
-    if(h >= 22 || h < 5) return 0; if(h < 9) return (h-5)/4; if(h < 17) return 1; return 1 - (h-17)/5;
-  }
-  function makeLand(){
-    land = document.createElement("canvas"); land.width = W; land.height = H; const g = land.getContext("2d");
-    // дальний лес
-    const tree = (x, base, h, col) => { g.fillStyle = col; g.beginPath(); const w = h*0.42;
-      for(let i=0;i<5;i++){ const yy = base - h*(i/5), ww = w*(1 - i/6); g.moveTo(x-ww/2, yy); g.lineTo(x, yy - h*0.38); g.lineTo(x+ww/2, yy); }
-      g.fill(); g.fillRect(x-1, base-4, 2, 6); };
-    for(let x=-10; x<W+10; x+=rnd(5,9)) tree(x, horizon + rnd(-2,3), rnd(H*0.05, H*0.11), "#0b1a26");
-    for(let x=-20; x<W*0.24; x+=rnd(8,14)) tree(x, horizon + rnd(6,14), rnd(H*0.14, H*0.3), "#06111a");
-    for(let x=W*0.78; x<W+20; x+=rnd(8,14)) tree(x, horizon + rnd(6,14), rnd(H*0.14, H*0.3), "#06111a");
-    // мягкая дымка над льдом у горизонта
-    const hz = g.createLinearGradient(0, horizon-6, 0, horizon+20); hz.addColorStop(0, "rgba(180,220,240,0)"); hz.addColorStop(.5, "rgba(180,220,240,.10)"); hz.addColorStop(1, "rgba(180,220,240,0)");
-    g.fillStyle = hz; g.fillRect(0, horizon-6, W, 26);
-  }
   function resize(){
-    W = Math.max(320, Math.round(innerWidth*SC)); H = Math.max(200, Math.round(innerHeight*SC));
-    cv.width = W; cv.height = H; horizon = Math.round(H*0.72);
-    stars = Array.from({length: Math.round(W*H/2600)}, () => ({x:rnd(0,W), y:rnd(0,horizon*0.95), r:rnd(.3,1.2), p:rnd(0,6.28), s:rnd(.6,2)}));
-    snow = Array.from({length: Math.round(W/7)}, () => ({x:rnd(0,W), y:rnd(0,H), r:rnd(.5,1.8), v:rnd(.25,.8), w:rnd(0,6.28), dx:0, dy:0}));
-    makeLand(); auroraLayer = null; draw(true);
+    W = Math.max(320, Math.round(innerWidth*SC)); H = Math.max(200, Math.round(innerHeight*SC)); cv.width = W; cv.height = H;
+    if(base){ const r = Math.max(W/base.width, H/base.height), w = base.width*r, h = base.height*r;   // как object-fit: cover
+      fit = {x:(W-w)/2, y:(H-h)*0.35, w, h, r}; }
+    snow = Array.from({length: Math.round(W/8)}, () => ({x:rnd(0,W), y:rnd(0,H), r:rnd(.6,1.9), v:rnd(.25,.75), w:rnd(0,6.28), dx:0, dy:0}));
+    draw();
   }
-  const BANDS = [ {y:.30, amp:.08, f:.0040, sp:0.000088, h:.40, c1:"94,242,194", c2:"139,123,255", a:.95},
-                  {y:.40, amp:.06, f:.0058, sp:-0.000068, h:.30, c1:"120,255,170", c2:"80,200,255", a:.7},
-                  {y:.22, amp:.05, f:.0029, sp:0.000048, h:.28, c1:"170,140,255", c2:"94,242,194", a:.5},
-                  {y:.36, amp:.07, f:.0071, sp:0.000112, h:.22, c1:"160,255,220", c2:"255,120,200", a:.35} ];
-  function sky(dm){
-    // небо: ночью тёмно-синее, днём светлее
-    const lerp = (a,b) => Math.round(a + (b-a)*dm);
-    const gr = ctx.createLinearGradient(0,0,0,horizon);
-    gr.addColorStop(0, `rgb(${lerp(3,16)},${lerp(8,34)},${lerp(18,62)})`);
-    gr.addColorStop(.7, `rgb(${lerp(7,30)},${lerp(24,62)},${lerp(40,92)})`);
-    gr.addColorStop(1, `rgb(${lerp(16,58)},${lerp(44,96)},${lerp(62,118)})`);
-    ctx.fillStyle = gr; ctx.fillRect(0,0,W,horizon+2);
-  }
-  // v2 (15.12, «долбит по глазам»): сияние рисуется ОДИН РАЗ в отдельный слой с сильным размытием —
-  // никаких столбиков и покадровой ряби; на экране слой только очень медленно «дышит» яркостью (~1 минута)
-  let auroraLayer = null;
-  function makeAurora(){
-    auroraLayer = document.createElement("canvas"); auroraLayer.width = W; auroraLayer.height = H;
-    const g = auroraLayer.getContext("2d"); g.filter = "blur(" + Math.max(10, Math.round(W/70)) + "px)"; g.globalCompositeOperation = "lighter";
-    for(const b of BANDS){
-      const top = H*b.y, hh = H*b.h;
-      for(let x=-40; x<W+40; x+=2){
-        const ph = x*b.f;
-        const y = top + Math.sin(ph)*H*b.amp + Math.sin(ph*1.9 + 1.3)*H*b.amp*0.3;
-        const a = b.a*(0.6 + 0.4*Math.sin(ph*1.3 + 0.7))*(0.65 + 0.35*Math.sin(x*0.008 + 2.1));
-        const gr = g.createLinearGradient(0, y-hh, 0, y+hh*0.25);
-        gr.addColorStop(0, `rgba(${b.c2},0)`); gr.addColorStop(.5, `rgba(${b.c2},${a*0.3})`); gr.addColorStop(.85, `rgba(${b.c1},${a*0.8})`); gr.addColorStop(1, `rgba(${b.c1},0)`);
-        g.fillStyle = gr; g.fillRect(x, y-hh, 2, hh*1.25);
-      }
+  function sky(){
+    if(!fit){ ctx.fillStyle = "#06101a"; ctx.fillRect(0,0,W,H); return; }
+    ctx.drawImage(base, fit.x, fit.y, fit.w, fit.h);
+    if(!glow) return;
+    // сияние: собираем волну в отдельном буфере (обычное наложение — стыки полосок не светятся), потом добавляем светом
+    const sh = base.height, hz = sh*HZ, step = 3, amp = base.width*0.006, k = 0.9 + 0.1*Math.sin(t*0.0001);   // «дыхание» ≈ 60 с
+    if(!gbuf || gbuf.width !== W || gbuf.height !== H){ gbuf = document.createElement("canvas"); gbuf.width = W; gbuf.height = H; gctx = gbuf.getContext("2d"); }
+    gctx.clearRect(0, 0, W, H);
+    for(let y=0; y<sh; y+=step){
+      const d = Math.abs(y - hz) / hz;                         // 0 у горизонта … 1 у края; отражение — зеркально
+      const off = amp*Math.min(1, d*1.4)*Math.sin(d*5.2 - t*0.00028) + amp*0.4*Math.min(1, d*1.4)*Math.sin(d*11 + t*0.00017);
+      gctx.drawImage(glow, 0, y, glow.width, step + 1, fit.x + off*fit.r, fit.y + y*fit.r, fit.w, (step + 1)*fit.r);
     }
-  }
-  function aurora(dm){
-    if(!auroraLayer) makeAurora();
-    const breathe = 0.88 + 0.12*Math.sin(t*0.0001);          // один вдох-выдох ≈ 60 секунд
-    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (1 - dm*0.45)*breathe;
-    ctx.drawImage(auroraLayer, 0, 0);
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = k; ctx.drawImage(gbuf, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
-  function starsDraw(dm){
-    const k = 1 - dm*0.9; if(k < 0.05) return;
-    for(const s of stars){ const a = k*(0.4 + 0.5*Math.abs(Math.sin(s.p)));   // без мигания — яркость у каждой звезды своя, но постоянная
-      ctx.fillStyle = `rgba(235,245,255,${a})`; ctx.fillRect(s.x, s.y, s.r, s.r); }
-  }
-  function shootDraw(){
-    for(const s of shoot){ s.x += s.vx; s.y += s.vy; s.life -= 1;
-      const g = ctx.createLinearGradient(s.x, s.y, s.x - s.vx*14, s.y - s.vy*14);
-      g.addColorStop(0, `rgba(255,255,255,${Math.min(1, s.life/20)})`); g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.strokeStyle = g; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx*14, s.y - s.vy*14); ctx.stroke(); }
-    shoot = shoot.filter(s => s.life > 0 && s.x > -50 && s.x < W+50);
-  }
-  function lake(){
-    // отражение неба и сияния в замёрзшем озере
-    const y0 = horizon + 12, lh = H - y0;
-    ctx.save(); ctx.globalAlpha = .38; ctx.translate(0, y0*2); ctx.scale(1, -1);
-    ctx.drawImage(cv, 0, y0 - lh, W, lh, 0, y0 - lh, W, lh); ctx.restore();
-    const g = ctx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, "rgba(10,26,38,.35)"); g.addColorStop(1, "rgba(6,14,22,.9)");
-    ctx.fillStyle = g; ctx.fillRect(0, y0, W, lh);
-    ctx.fillStyle = "rgba(200,235,255,.05)"; for(let i=0;i<6;i++){ const yy = y0 + lh*(0.15 + i*0.14); ctx.fillRect(0, yy, W, 1); }
-  }
   function snowDraw(){
-    const mx = mouse.x*SC, my = mouse.y*SC;
-    ctx.fillStyle = "rgba(240,250,255,.85)";
+    const mx = mouse.x*SC, my = mouse.y*SC; ctx.fillStyle = "rgba(240,250,255,.85)";
     for(const f of snow){
       f.w += 0.01; const dx = f.x - mx, dy = f.y - my, d2 = dx*dx + dy*dy;
-      if(d2 < 3600){ const d = Math.sqrt(d2) || 1, k = (60 - d)/60*1.6; f.dx += dx/d*k; f.dy += dy/d*k; }
-      f.dx *= .92; f.dy *= .92;
-      f.x += Math.sin(f.w)*0.3 + f.dx; f.y += f.v + f.dy;
+      if(d2 < 4900){ const d = Math.sqrt(d2) || 1, k = (70 - d)/70*1.6; f.dx += dx/d*k; f.dy += dy/d*k; }
+      f.dx *= .92; f.dy *= .92; f.x += Math.sin(f.w)*0.3 + f.dx; f.y += f.v + f.dy;
       if(f.y > H){ f.y = -2; f.x = rnd(0,W); } if(f.x < -5) f.x = W+5; if(f.x > W+5) f.x = -5;
-      ctx.fillRect(f.x, f.y, f.r*1.6, f.r*1.6);
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
     }
   }
-  function star(){ shoot.push({x:rnd(W*0.1, W*0.8), y:rnd(H*0.03, H*0.3), vx:rnd(5,8)*(Math.random()<.5?-1:1), vy:rnd(1.5,3), life:rnd(35,55)}); }
-  function draw(once){
-    const dm = hourMix();
-    sky(dm); starsDraw(dm); aurora(dm); shootDraw();
-    ctx.drawImage(land, 0, 0); lake(); if(!once) snowDraw();
-  }
+  function draw(){ sky(); if(!still()) snowDraw(); }
   function loop(ts){
     raf = 0; if(!on() || document.hidden) return;
-    if(ts - last >= 33){ t += ts - (last || ts); last = ts;
-      if(Math.random() < 1/900) star();   // падающая звезда — примерно раз в полминуты
-      // отметил игру «Пройдено» — по небу пролетает звезда
-      if((t|0) % 2000 < 34 && typeof lib!=="undefined" && lib && lib.games){ const n = lib.games.filter(g=>g.status==="done").length;
-        if(doneSeen >= 0 && n > doneSeen){ star(); setTimeout(star, 300); } doneSeen = n; }
-      draw(false);
-    }
+    if(ts - last >= 33){ t += ts - (last || ts); last = ts; draw(); }
     raf = requestAnimationFrame(loop);
   }
-  function start(){ if(!on()) return; if(!W) resize(); if(still()){ draw(true); return; } if(!raf){ last = 0; raf = requestAnimationFrame(loop); } }
+  function start(){ if(!on() || !ready) return; if(!W) resize(); if(still()){ draw(); return; } if(!raf){ last = 0; raf = requestAnimationFrame(loop); } }
   addEventListener("resize", () => { if(on()) resize(); });
   addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; }, {passive:true});
   document.addEventListener("visibilitychange", start);
-  // тему включают/выключают классом на <body> — следим за ним
   new MutationObserver(() => { if(on()){ resize(); start(); } }).observe(document.body, {attributes:true, attributeFilter:["class"]});
-  window.AURORA = {star, start};
-  start();
+  window.AURORA = {start};
 })();
 </script>
