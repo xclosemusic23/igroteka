@@ -167,20 +167,109 @@ foreach ($g in $games) {
   if (-not $st -or -not $st.h) { $g.unplayed = $true }
 }
 
-# ---------- Epic Games ----------
-$epic = Join-Path $env:ProgramData 'Epic\EpicGamesLauncher\Data\Manifests'
+# ---------- Epic Games (v17.9: установленные + купленные/забранные из кэша лаунчера, часы, обложки; без входа в аккаунт) ----------
 function NormS($n) { return (($n.ToLower() -replace '[™®©]', '') -replace '[^a-zа-я0-9]+', ' ').Trim() }
 $steamNames = @{}; foreach ($g in $games) { if ($g.steam) { $steamNames[(NormS $g.name)] = 1 } }
-$n = 0
-foreach ($f in (Get-ChildItem $epic -Filter '*.item')) {
-  try { $j = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
-  if ($j.AppCategories -and -not ($j.AppCategories -contains 'games')) { continue }
-  if (-not $j.DisplayName -or $j.DisplayName -match $skip) { continue }
-  if ($steamNames.ContainsKey((NormS $j.DisplayName))) { continue }   # уже есть в Steam — Steam главнее
-  [void]$games.Add([ordered]@{ key = "epic:$($j.AppName)"; name = $j.DisplayName; source = 'Epic'; steam = 0; genres = @(); coverUrl = $null; image = $null; launch = "com.epicgames.launcher://apps/$($j.AppName)?action=launch&silent=true" })
-  $n++
+function Parse-Json([string]$t) {
+  try { Add-Type -AssemblyName System.Web.Extensions -ErrorAction Stop; $js = New-Object System.Web.Script.Serialization.JavaScriptSerializer; $js.MaxJsonLength = [int]::MaxValue; $r = $js.DeserializeObject($t); return ,$r }
+  catch { $r = $t | ConvertFrom-Json -AsHashtable; return ,$r }
 }
-Write-Host ("  Epic Games: найдено игр — {0}" -f $n)
+function Read-Json($path) { $r = Parse-Json ([IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)); return ,$r }
+function G($d, $k) {   # безопасно взять поле словаря (нет поля — $null)
+  if ($null -eq $d -or $d -isnot [Collections.IDictionary]) { return $null }
+  try { if ($d.ContainsKey($k)) { return $d[$k] } ; return $null } catch { try { return $d[$k] } catch { return $null } }
+}
+$eg = @{}; $egInst = @{}; $egTime = @{}; $cat = @{}
+# установленные — старый лаунчер (манифесты в ProgramData)
+$epicMan = Join-Path $env:ProgramData 'Epic\EpicGamesLauncher\Data\Manifests'
+if (Test-Path $epicMan) {
+  foreach ($f in (Get-ChildItem $epicMan -Filter '*.item')) {
+    try { $j = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+    if (-not $j.AppName) { continue }
+    if ($j.AppCategories -and -not ($j.AppCategories -contains 'games')) { continue }
+    if ($j.InstallLocation -and -not (Test-Path -LiteralPath $j.InstallLocation)) { continue }
+    $an = [string]$j.AppName; $egInst[$an] = 1
+    if (-not $eg.ContainsKey($an)) { $eg[$an] = @{ name = $j.DisplayName; ns = $j.CatalogNamespace; item = $j.CatalogItemId; genres = @() } }
+  }
+}
+# установленные — новый лаунчер (com.epicgames.eglv2\installations.jsonl, последняя запись по каждой установке)
+$egl2 = Join-Path $env:LOCALAPPDATA 'com.epicgames.eglv2'
+$instF = Join-Path $egl2 'installations.jsonl'
+if (Test-Path $instF) {
+  $last = @{}
+  foreach ($line in [IO.File]::ReadAllLines($instF, [Text.Encoding]::UTF8)) {
+    if ($line -notmatch '"installationId"') { continue }
+    try { $j = $line | ConvertFrom-Json } catch { continue }
+    if ($j.installationId) { $last[[string]$j.installationId] = $j }
+  }
+  foreach ($j in $last.Values) {
+    if (-not $j.artifactId -or -not $j.dir -or $j.removed -or $j.uninstalled) { continue }
+    if (-not (Test-Path -LiteralPath $j.dir)) { continue }
+    $an = [string]$j.artifactId; $egInst[$an] = 1
+    if (-not $eg.ContainsKey($an)) { $eg[$an] = @{ name = $null; ns = $j.namespace; item = $j.itemId; genres = @() } }
+  }
+}
+# каталог (названия, обложки, категории) и библиотека аккаунта — из кэша нового лаунчера
+$catF = Join-Path $egl2 'cache\prod\catalog-cache.json'
+if (Test-Path $catF) { try { $c = G (Read-Json $catF) 'items'; if ($c) { foreach ($k in @($c.Keys)) { $it = G $c[$k] 'item'; if ($it) { $cat[[string]$k] = $it } } } } catch {} }
+foreach ($acc in @(Get-ChildItem (Join-Path $egl2 'cache\prod\account') -Directory -ErrorAction SilentlyContinue)) {
+  $lf = Join-Path $acc.FullName 'library-cache.json'
+  if (Test-Path $lf) {
+    try {
+      foreach ($x in @(G (Read-Json $lf) 'items')) {
+        if (-not $x -or (G $x 'recordType') -ne 'APPLICATION') { continue }
+        $ai = G $x 'appId'; $an = [string](G $ai 'appName'); if (-not $an) { continue }
+        $gen = @(); foreach ($t in @(G $x 'tags')) { if ($t -and (G $t 'groupName') -eq 'genre') { $gen += [string](G $t 'name') } }
+        $eg[$an] = @{ name = (G $x 'title'); ns = (G $ai 'namespaceId'); item = (G $ai 'itemId'); genres = $gen; owned = $true }
+      }
+    } catch {}
+  }
+  $pf = Join-Path $acc.FullName 'playtime-cache.json'
+  if (Test-Path $pf) { try { foreach ($q in @(G (Read-Json $pf) 'items')) { if ($q) { $egTime[[string](G $q 'artifactId')] = [double](G $q 'totalTime') } } } catch {} }
+}
+# старый лаунчер: купленные — из catcache.bin (base64 JSON), если нового кэша нет
+$cc = Join-Path $env:LOCALAPPDATA 'EpicGamesLauncher\Saved\Data\Catalog\catcache.bin'
+if ((Test-Path $cc) -and -not @($eg.Values | Where-Object { $_.owned }).Count) {
+  try {
+    $arr = Parse-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(([IO.File]::ReadAllText($cc)).Trim())))
+    foreach ($it in @($arr)) {
+      if (-not $it) { continue }
+      $id = [string](G $it 'id'); if ($id) { $cat[$id] = $it }
+      $ri = @(G $it 'releaseInfo'); $an = $null; if ($ri.Count -and $ri[0]) { $an = [string](G $ri[0] 'appId') }
+      if (-not $an -or $eg.ContainsKey($an)) { continue }
+      $eg[$an] = @{ name = (G $it 'title'); ns = (G $it 'namespace'); item = $id; genres = @(); owned = $true }
+    }
+  } catch {}
+}
+$n = 0; $nOwn = 0
+foreach ($an in @($eg.Keys)) {
+  $e = $eg[$an]; $ci = $null; if ($e.item -and $cat.ContainsKey([string]$e.item)) { $ci = $cat[[string]$e.item] }
+  $name = $e.name; if (-not $name -and $ci) { $name = G $ci 'title' }
+  if (-not $name) { continue }
+  if ($ci) {
+    $cats = @(foreach ($c in @(G $ci 'categories')) { if ($c) { G $c 'path' } })
+    if ($cats.Count -and (-not ($cats -contains 'games') -or ($cats -contains 'addons') -or ($cats -contains 'engines'))) { continue }
+    if (G $ci 'mainGameItem') { continue }
+  }
+  if ($name -match $skip -or $name -match '(?i)unreal engine|epic games launcher') { continue }
+  if ($steamNames.ContainsKey((NormS $name))) { continue }   # уже есть в Steam — Steam главнее
+  $cover = $null; $wide = $null
+  if ($ci) { foreach ($im in @(G $ci 'keyImages')) { if (-not $im) { continue }; $tp = G $im 'type'
+      if ($tp -eq 'DieselGameBoxTall') { $cover = G $im 'url' } elseif ($tp -eq 'OfferImageTall' -and -not $cover) { $cover = G $im 'url' } elseif ($tp -eq 'DieselGameBox' -and -not $wide) { $wide = G $im 'url' } } }
+  if (-not $cover) { $cover = $wide }
+  $key = "epic:$an"; $h = 0
+  if ($egTime.ContainsKey($an)) { $h = [Math]::Round($egTime[$an] / 3600, 1) }   # totalTime — в секундах
+  if ($h -gt 0) { $stats[$key] = @{ h = $h; src = 'epic' } }
+  $inst = $egInst.ContainsKey($an)
+  $launch = if ($e.ns -and $e.item) { "com.epicgames.launcher://apps/$($e.ns)%3A$($e.item)%3A$($an)?action=launch&silent=true" } else { "com.epicgames.launcher://apps/$($an)?action=launch&silent=true" }
+  $src = if ($inst) { 'Epic' } elseif ($h -gt 0) { 'Epic (не установлена)' } else { 'Epic (не начато)' }
+  $o = [ordered]@{ key = $key; name = $name; source = $src; steam = 0; genres = @($e.genres | Where-Object { $_ }); coverUrl = $cover; image = $null; launch = $launch }
+  if (-not $inst -and $h -gt 0) { $o.optional = $true }
+  if ($h -le 0) { $o.unplayed = $true }
+  [void]$games.Add($o)
+  if ($inst) { $n++ } else { $nOwn++ }
+}
+Write-Host ("  Epic Games: установлено — {0}, в библиотеке ещё — {1}" -f $n, $nOwn)
 
 # ---------- GOG ----------
 $n = 0

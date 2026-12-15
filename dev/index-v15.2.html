@@ -41,6 +41,7 @@ aside h4{margin:12px 10px 6px;font-size:11px;text-transform:uppercase;letter-spa
 .g:hover{background:var(--panel2)}
 .g.on{background:#2a2216;color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
 .g span{color:var(--muted);font-size:12px}
+#srcList .epic-add{opacity:.7;font-style:italic}#srcList .epic-add:hover{opacity:1}
 .stats{margin:16px 10px 4px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:13px}
 .stats b{font-size:22px;color:var(--accent);display:block}
 .stats .st-l{font-style:normal}
@@ -537,6 +538,7 @@ textarea{resize:vertical;min-height:110px}
     <div class="g" id="scanBtn" title="Найти игры на ПК и обновить часы и достижения">🔄 Обновить с ПК</div>
     <div class="g" id="pcBtn" title="Добавить игры, найденные на этом ПК">Игры с этого ПК</div>
     <div class="g" id="dupBtn" title="Одна игра записана несколько раз (Steam, Epic…) — объединить" style="display:none">🧩 Дубли <span id="dupN"></span></div>
+    <div class="g" id="epicBtn" title="Подтянуть игры из Epic Games: установленные, купленные и забранные бесплатно, часы">🎮 Epic Games</div>
     <div class="g" id="keyBtn" title="Ключ Steam для достижений">🔑 Steam-ключ</div>
     <div class="g" id="raBtn" title="Достижения из эмуляторов (DuckStation, PCSX2, RetroArch…)">🎮 RetroAchievements</div>
     <h4>Резервная копия</h4>
@@ -1133,7 +1135,7 @@ function allGenres(){ const out=[...(lib.genres||[])]; for(const g of lib.games)
   return out; }
 // где игра: установлена на ПК / Steam / порты и скачанные / не установлена
 // v17.5: купленные в Steam, но не установленные («Steam (не начато)» / «Steam (не установлена)») — НЕ установлены
-const NOT_INST_RE = /не установлена|не начато|RetroAchievements/i, OWNED_RE = /^Steam \((не начато|не установлена)\)/i;
+const NOT_INST_RE = /не установлена|не начато|RetroAchievements/i, OWNED_RE = /^(Steam|Epic) \((не начато|не установлена)\)/i;
 function pcMatch(p, g){ return (p.steam && appidOf(g)===p.steam) || (g.pcKey && g.pcKey===p.key) || (p.statKey && g.statKey===p.statKey) || norm(cleanT(g.title))===norm(p.name); }
 function installedSet(){
   const s = new Set(); if(!PC) return s;
@@ -1150,8 +1152,9 @@ function ownedSet(inst){
 let _inst = null, _owned = null;
 const SRC = {
   pc:    ["💻 Установлено на ПК", g=>_inst.has(g.id)],
-  steam: ["🟦 Steam",            g=>!!appidOf(g) && !(g.launch && !/^[a-z]+:\/\//i.test(g.launch))],
-  other: ["🏴 Порты и скачанные", g=>!!(g.statKey || (g.launch && !/^[a-z]+:\/\//i.test(g.launch)))],
+  steam: ["🟦 Steam",            g=>!!appidOf(g) && !(g.launch && !/^[a-z][a-z0-9.+-]*:\/\//i.test(g.launch))],
+  epic:  ["🎮 Epic Games",       g=>String(g.pcKey||"").startsWith("epic:")],   // v17.9: виден, только если Epic подключён
+  other: ["🏴 Порты и скачанные", g=>!!(g.statKey || (g.launch && !/^[a-z][a-z0-9.+-]*:\/\//i.test(g.launch)))],
   none:  ["☁ Не установлено",    g=>!_inst.has(g.id)],
 };
 function filtered(){
@@ -1231,7 +1234,8 @@ function render(){
   if(ui.view==="awards"){ $("#toolbar").style.display="none"; renderAwards(); saveUi(); return; }
   if(ui.view==="stats"){ renderStats(); saveUi(); return; }
   _inst = installedSet(); _owned = ownedSet(_inst);
-  $("#srcList").innerHTML = `<div class="g ${!ui.src?"on":""}" data-src="">Все <span>${lib.games.length}</span></div>` + Object.entries(SRC).map(([k,[l,f]])=>`<div class="g ${ui.src===k?"on":""}" data-src="${k}">${l} <span>${lib.games.filter(f).length}</span></div>`).join("");
+  $("#srcList").innerHTML = `<div class="g ${!ui.src?"on":""}" data-src="">Все <span>${lib.games.length}</span></div>` + Object.entries(SRC).filter(([k])=>k!=="epic" || srcCfg().epic).map(([k,[l,f]])=>`<div class="g ${ui.src===k?"on":""}" data-src="${k}">${l} <span>${lib.games.filter(f).length}</span></div>`).join("")
+    + (SERVER && !srcCfg().epic ? `<div class="g epic-add" id="epicAdd" title="Подтянуть игры из Epic Games: установленные, купленные и забранные бесплатно">＋ Подключить Epic Games</div>` : "");
   const sers = allSeries();
   if(ui.series && !sers.some(x=>x.toLowerCase()===ui.series.toLowerCase())) ui.series="";
   $("#seriesH").style.display = sers.length ? "" : "none";
@@ -1784,7 +1788,7 @@ function linkGames(){
     const g = lib.games.find(g=>!g.appid && !g.statKey && !g.raId && !(g.launch && !/^steam:/i.test(g.launch)) && (g.pcKey===p.key || norm(cleanT(g.title))===want));
     if(g){ g.appid = p.steam; ch=true; }
   }
-  for(const p of (PC.games||[])) if(p.launch){ const g = lib.games.find(g=>!g.launch && !g.appid && (g.pcKey===p.key || norm(cleanT(g.title))===norm(p.name))); if(g){ g.launch=p.launch; ch=true; } }
+  for(const p of pcVisible()) if(p.launch){ const g = lib.games.find(g=>!g.launch && !g.appid && (g.pcKey===p.key || norm(cleanT(g.title))===norm(p.name))); if(g){ g.launch=p.launch; ch=true; } }
   return ch;
 }
 function syncStats(){
@@ -1792,7 +1796,7 @@ function syncStats(){
   if(!PC || !PC.scanned || lib.statsScanned===PC.scanned) return linked; PC.stats = PC.stats||{};
   for(const p of (PC.games||[])) if(p.ra){ const g = lib.games.find(g=>g.raId===p.ra || (!g.raId && norm(g.title)===norm(p.name))); if(g) g.raId = p.ra; }
   for(const p of (PC.games||[])) if(p.statKey){ const g = lib.games.find(g=>g.statKey===p.statKey || (!g.statKey && norm(g.title).startsWith(norm(p.name)))); if(g){ g.statKey=p.statKey; if(p.launch && !g.launch) g.launch=p.launch; } }
-  for(const g of lib.games){ const st = PC.stats[g.statKey || (g.raId ? "ra:"+g.raId : appidOf(g))]; if(st) applyStat(g, st); }
+  for(const g of lib.games){ const st = PC.stats[g.statKey || (g.raId ? "ra:"+g.raId : String(g.pcKey||"").startsWith("epic:") ? g.pcKey : appidOf(g))]; if(st) applyStat(g, st); }
   for(const g of lib.games) if(g.status==="unstarted" && (g.hours||0)>0){ g.status="playing"; if(!g.started) g.started=today(); }
   lib.statsScanned = PC.scanned; return true;
 }
@@ -1854,20 +1858,55 @@ function renderSrc(){
   const cfg = srcCfg(), el = $("#impSrc"); if(!el) return;
   el.innerHTML = `<span>Искать в:</span>` + SRC_NAMES.map(([k,n])=>`<label><input type="checkbox" data-src="${k}" ${cfg[k]?"checked":""}> ${n}</label>`).join("");
 }
-// купленные в Steam, но ни разу не запущенные — сразу в список со статусом «Не начато»
+// купленные в Steam/Epic, но ни разу не запущенные — в список со статусом «Не начато»
+// v17.9: Epic — только по согласию (там обычно сотни раздач), отказ запоминается до следующего «Подключить Epic»
 async function autoUnstarted(){
-  if(!PC || !PC.games || !srcCfg().steam) return 0;
-  const seen = new Set(lib.pcSeen||[]); let n=0, order=Math.max(0,...lib.games.map(x=>x.order||0));
+  const cfg = srcCfg();
+  if(!PC || !PC.games || !(cfg.steam || cfg.epic)) return 0;
+  const seen = new Set(lib.pcSeen||[]); let order=Math.max(0,...lib.games.map(x=>x.order||0));
+  const st = [], ep = [];
   for(const p of pcVisible()){
-    if(!p.unplayed || !p.steam || seen.has(p.key) || alreadyHave(p)) continue;
+    if(!p.unplayed || seen.has(p.key) || alreadyHave(p)) continue;
+    if(p.steam) st.push(p); else if(srcOf(p)==="epic") ep.push(p);
+  }
+  let addEp = ep.length && !lib.epicNo;
+  if(addEp){
+    const w = n => n%10===1&&n%100!==11?"игра":[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?"игры":"игр";
+    addEp = await ask("🎮 Epic Games", `В библиотеке Epic ещё <b>${ep.length} ${w(ep.length)}</b>, в которые ты не играл (купленные и забранные бесплатно).
+      <br><br>Добавить их в список со статусом <b>«○ Не начато»</b>? Игры, которые уже есть в Steam или в списке, пропущены.`, "Добавить", "Не сейчас");
+    if(!addEp){ lib.epicNo = true; await persist(); }
+  }
+  let n = 0;
+  for(const p of [...st, ...(addEp ? ep : [])]){
     const g = {id:"g"+Date.now().toString(36)+"u"+n, title:p.name, genre:guessGenre(p.genres), status:"unstarted", progress:0, comment:"",
-      order:++order, added:today(), updated:new Date().toISOString(), pcKey:p.key, appid:p.steam};
-    if(p.coverUrl) g.coverUrl=p.coverUrl; else g.steam=p.steam;
+      order:++order, added:today(), updated:new Date().toISOString(), pcKey:p.key};
+    if(p.steam) g.appid = p.steam;
+    if(p.coverUrl) g.coverUrl=p.coverUrl; else if(p.steam) g.steam=p.steam;
     if(p.launch) g.launch=p.launch;
     lib.games.push(g); seen.add(p.key); n++;
   }
-  if(n){ lib.pcSeen=[...seen]; await persist(); render(); toast(`Из Steam добавлено ${n} ${n%10===1&&n%100!==11?"игра":[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?"игры":"игр"} со статусом «Не начато»`); }
+  if(n){ lib.pcSeen=[...seen]; await persist(); render(); toast(`Добавлено ${n} — со статусом «Не начато»`); }
   return n;
+}
+// v17.9: обложки Epic для игр, добавленных раньше без картинки
+function epicCovers(){
+  if(!PC || !PC.games) return false; let ch = false;
+  for(const p of PC.games){ if(srcOf(p)!=="epic" || !p.coverUrl) continue;
+    for(const g of lib.games) if(g.pcKey===p.key && !g.coverFile && !g.coverUrl && !g.steam && !appidOf(g)){ g.coverUrl = p.coverUrl; ch = true; } }
+  return ch;
+}
+// v17.9: кнопка «🎮 Epic Games» — подключить по желанию и сразу поискать
+async function epicConnect(){
+  if(!SERVER) return toast("Работает только в установленной Игротеке");
+  const c = srcCfg();
+  if(!c.epic){
+    if(!await ask("🎮 Epic Games", `Игротека посмотрит лаунчер Epic Games на этом ПК: установленные игры, купленные и забранные бесплатно,
+      часы и обложки.<br><br>Вход в аккаунт и пароль <b>не нужны</b> — всё берётся из лаунчера.
+      Нужен установленный Epic Games Launcher, в котором ты хоть раз открывал библиотеку.<br><br>
+      Отключить: «Игры с этого ПК» → галочка «Epic Games».`, "Подключить", "Отмена")) return;
+    c.epic = true; try{ localStorage.setItem("igroteka.stores", JSON.stringify(c)); }catch(e){}
+  }
+  lib.epicNo = false; render(); startScan(true);
 }
 /* ---------- дубли в списке (v16.2): одна игра из разных магазинов ---------- */
 function dupGroups(){
@@ -1927,7 +1966,7 @@ function openImport(onlyNew){
     return `<div class="row ${r.have?"have":""}">
       <input type="checkbox" data-i="${i}" ${r.have||r.p.optional?"":"checked"}>
       <div class="th" style="${th?`background-image:url('${esc(th)}')`:""}"></div>
-      <div class="nm">${esc(r.p.name)}<small>${esc(r.p.source)}${r.have?" · уже в списке":""}${PC.stats&&r.p.steam&&PC.stats[r.p.steam]&&PC.stats[r.p.steam].h?" · "+fmtH(PC.stats[r.p.steam].h):""}</small></div>
+      <div class="nm">${esc(r.p.name)}<small>${esc(r.p.source)}${r.have?" · уже в списке":""}${(()=>{ const st=PC.stats&&(PC.stats[r.p.steam]||PC.stats[r.p.key]); return st&&st.h?" · "+fmtH(st.h):""; })()}</small></div>
       <select data-g="${i}">${genres.map(x=>`<option ${x===g?"selected":""}>${esc(x)}</option>`).join("")}</select>
     </div>`; }).join("") || `<div class="empty-state">Новых игр не найдено</div>`;
   updImp(); $("#impBack").classList.add("show");
@@ -1948,6 +1987,7 @@ async function doImport(){
     if(p.statKey){ g.statKey=p.statKey; const st=PC.stats&&PC.stats[p.statKey]; if(st) applyStat(g, st); }
     if(p.ra){ g.raId=p.ra; const st=PC.stats&&PC.stats["ra:"+p.ra]; if(st) applyStat(g, st); }
     if(p.steam){ g.appid=p.steam; const st=PC.stats&&PC.stats[p.steam]; if(st) applyStat(g, st); }
+    if(srcOf(p)==="epic"){ const st=PC.stats&&PC.stats[p.key]; if(st) applyStat(g, st); }
     lib.games.push(g); n++;
   }
   await markSeen(); $("#impBack").classList.remove("show"); render(); toast("Добавлено игр: "+n);
@@ -1987,7 +2027,7 @@ async function startScan(noAsk){
     if(s2 && !s2.running){
       clearInterval(scanTimer); scanTimer=null;
       $("#scanBtn").classList.remove("scanning"); $("#scanBtn").textContent="🔄 Обновить с ПК";
-      await loadPC(); lib.statsScanned=""; if(syncStats()) await persist(); render();
+      await loadPC(); lib.statsScanned=""; const _ec = epicCovers(); if(syncStats() || _ec) await persist(); render();
       toast("Готово: часы и достижения обновлены");
       await autoUnstarted();
       openImport(true);
@@ -2444,7 +2484,7 @@ async function importBackup(file){
 
 /* ---------- события ---------- */
 $("#chips").onclick=e=>{ const c=e.target.closest(".chip"); if(c){ ui.status=c.dataset.s; ui.view="list"; render(); } };
-$("#srcList").onclick=e=>{ const c=e.target.closest("[data-src]"); if(c){ ui.src=c.dataset.src; ui.series=""; ui.view="list"; render(); $("main").scrollTop=0; } };
+$("#srcList").onclick=e=>{ if(e.target.closest("#epicAdd")) return epicConnect(); const c=e.target.closest("[data-src]"); if(c){ ui.src=c.dataset.src; ui.series=""; ui.view="list"; render(); $("main").scrollTop=0; } };
 $("#seriesList").onclick=e=>{ const c=e.target.closest("[data-ser]"); if(c){ ui.series = ui.series.toLowerCase()===c.dataset.ser.toLowerCase() ? "" : c.dataset.ser; ui.list=""; ui.genre="*"; ui.view="list"; render(); $("main").scrollTop=0; } };
 $("#lists").onclick=e=>{ const c=e.target.closest("[data-l]"); if(c){ ui.list=c.dataset.l; ui.genre="*"; ui.series=""; ui.view="list"; render(); $("main").scrollTop=0; } };
 $("#newList").onclick=async()=>{ const l=await newList(); if(l){ ui.list=l.id; ui.view="list"; render(); toast("Подборка создана. Добавляй игры в окне игры — раздел «Подборки»."); } };
@@ -2570,13 +2610,14 @@ $("#profMenu").onclick=e=>{ const d=e.target.closest("div"); if(!d) return; $("#
 document.addEventListener("click",()=>$("#profMenu").classList.remove("show"));
 $("#exportBtn").onclick=exportBackup;
 $("#pcBtn").onclick=()=>openImport(false);
+$("#epicBtn").onclick=()=>epicConnect();
 $("#impList").onchange=updImp;
 $("#impAll").onchange=e=>{ document.querySelectorAll("#impList input").forEach(c=>c.checked=e.target.checked); updImp(); };
 $("#impNo").onclick=async()=>{ $("#impBack").classList.remove("show"); await markSeen(); };
 $("#impYes").onclick=doImport;
 $("#impSrc").onchange=async e=>{ const k=e.target.dataset.src; if(!k) return; const c=srcCfg(); c[k]=e.target.checked;
   try{ localStorage.setItem("igroteka.stores", JSON.stringify(c)); }catch(err){}
-  if(k==="steam" && c.steam) await autoUnstarted();
+  if((k==="steam" && c.steam) || (k==="epic" && c.epic)){ if(k==="epic") lib.epicNo = false; await autoUnstarted(); }
   openImport(false); };
 $("#dupBtn").onclick=openDups;
 $("#importBtn").onclick=()=>$("#importFile").click();

@@ -31,6 +31,20 @@
 4. ОДИН ОБРАБОТЧИК Esc (сейчас 11 keydown, свои правила) → стек окон. Потом.
 В ТУ ЖЕ ТЕСТОВУЮ 17.8.9 (15.12 ~16:55, Илья решил): «🎨 Оформление» снова в меню слева сразу под «🏆 Прогресс» (шапку НЕ трогаем —
    там будет много значков заряда); в ⚙ → «Вид и звук» осталась ссылка. F5/Ctrl+R — свой обработчик location.reload() (Илья: в окне F5 перестал работать).
+EPIC GAMES (15.12 ~17:20, тоже в тесте 17.8.9 на ПК craft; бэкап tools\scan-games-v17.8.2-backup.ps1; перезапуск НЕ нужен):
+   Илья выбрал: установленные + купленные/забранные; не запускавшиеся → «Не начато» (как Steam); кнопка и в ⚙ «Игры и ПК», и слева.
+   Новый лаунчер Epic (com.epicgames.eglv2, у Ильи стоит он; старого EpicGamesLauncher\Saved нет) хранит БЕЗ входа:
+     cache\prod\account\<id>\library-cache.json (555 записей, 490 игр), cache\prod\catalog-cache.json (keyImages DieselGameBoxTall,
+     categories), account\<id>\playtime-cache.json (artifactId = appName, totalTime в СЕКУНДАХ), installations.jsonl (журнал; берём
+     последнюю запись по installationId и проверяем, что папка dir есть). Старый лаунчер: манифесты ProgramData + catcache.bin (base64 JSON).
+   scan-games.ps1: Epic-блок переписан (JavaScriptSerializer MaxJsonLength, фолбэк ConvertFrom-Json -AsHashtable; G() — безопасное поле);
+     source 'Epic' / 'Epic (не установлена)' (optional, есть часы) / 'Epic (не начато)' (unplayed); stats["epic:<appName>"]={h,src:'epic'};
+     запуск com.epicgames.launcher://apps/<ns>%3A<item>%3A<appName>?action=launch&silent=true. НЕ ПРОВЕРЕН в PowerShell (нет pwsh).
+   Клиент: SRC.epic «🎮 Epic Games» (только если включён источник), иначе слева «＋ Подключить Epic Games» (#epicAdd); #epicBtn в ⚙ «Игры и ПК»;
+     epicConnect() → включает источник → startScan(true); autoUnstarted: Epic «Не начато» только после вопроса (отказ → lib.epicNo);
+     epicCovers() — обложки старым Epic-играм; syncStats/doImport берут часы по pcKey epic:; linkGames ставит запуск только из видимых источников.
+   ИСПРАВЛЕНО попутно: com.epicgames.launcher:// не считался ссылкой (регэксп [a-z]+:) → Epic-игры попадали в «🏴 Порты и скачанные».
+   У Ильи ~430 не запускавшихся игр Epic (раздачи) — потому вопрос перед добавлением.
 88 пустых catch — не трогаем массово; журнал покажет, какие важны.
 План (анимации → Итоги года → Прокат дисков) — на паузе по просьбе Ильи до решения по аудиту.
 

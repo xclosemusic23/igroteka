@@ -102,7 +102,7 @@ body.no-bat .bat-row{display:none}
     const gear = document.createElement("button"); gear.className = "set-gear"; gear.id = "setBtn"; gear.title = "Настройки"; gear.textContent = "⚙";
     gear.onclick = () => openSet(); if(prof) prof.parentNode.insertBefore(gear, prof);
     // всё редкое — в окно настроек (кнопки переезжают вместе со своими обработчиками)
-    ["scanBtn","pcBtn","dupBtn","keyBtn","raBtn"].forEach(id=>mv(id,"pc"));
+    ["scanBtn","pcBtn","epicBtn","dupBtn","keyBtn","raBtn"].forEach(id=>mv(id,"pc"));
     // v17.9: «🎨 Оформление» снова в меню слева (под «🏆 Прогресс»); в ⚙ → «Вид и звук» — ссылка на то же окно
     { const sk = document.createElement("div"); sk.className = "g"; sk.textContent = "🎨 Оформление";
       sk.onclick = () => { closeSet(); const s = g$("skinBtn"); if(s) s.click(); };
