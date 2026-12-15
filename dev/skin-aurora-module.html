@@ -12,6 +12,7 @@ body.skin-aurora #auroraSky{display:block}
 body.skin-aurora .app{position:relative;z-index:1;margin:14px;height:calc(100vh - 28px);border-radius:18px;overflow:hidden;
   background:rgba(8,20,32,.18);border:1px solid rgba(200,240,255,.22);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
 /* стеклянные панели с инеем по краю */
+body.skin-aurora header{position:relative;z-index:30}   /* стекло делает свой слой — шапка (и меню профиля) должна быть выше плиток */
 body.skin-aurora header,body.skin-aurora aside{background:rgba(12,28,42,.42);backdrop-filter:blur(16px) saturate(1.25);border-color:rgba(200,240,255,.14)}
 body.skin-aurora aside{margin:12px 0 12px 12px;border:1px solid rgba(200,240,255,.18);border-radius:16px;padding:14px 12px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 30px rgba(180,230,255,.05)}
@@ -22,9 +23,9 @@ body.skin-aurora .logo{position:relative;padding-bottom:9px}
 body.skin-aurora .logo::after{content:"AURORA EDITION";position:absolute;left:28px;bottom:-2px;font-size:8px;letter-spacing:2.4px;font-weight:700;color:#9fe9d2;opacity:.85;white-space:nowrap}
 body.skin-aurora .search input{border-radius:10px;background:rgba(255,255,255,.07);border-color:rgba(200,240,255,.2);color:#eaf6ff}
 body.skin-aurora .search input:focus{border-color:var(--aur);box-shadow:0 0 0 3px rgba(94,242,194,.18)}
-body.skin-aurora .chip{border-radius:999px;background:rgba(255,255,255,.06);border-color:rgba(200,240,255,.2);color:#dbeef8;padding:6px 13px;backdrop-filter:blur(8px)}
+body.skin-aurora .chip{border-radius:999px;background:rgba(255,255,255,.06);border-color:rgba(200,240,255,.2);color:#dbeef8;padding:6px 13px}
 body.skin-aurora .chip:hover{background:rgba(255,255,255,.11)}
-body.skin-aurora .chip.on{background:rgba(94,242,194,.16);border-color:rgba(94,242,194,.7);color:#fff;box-shadow:0 0 14px rgba(94,242,194,.35)}
+body.skin-aurora .chip.on{background:rgba(94,242,194,.16);border-color:rgba(94,242,194,.7);color:#fff;box-shadow:0 0 12px rgba(94,242,194,.35)}
 body.skin-aurora .btn{border-radius:10px;background:rgba(255,255,255,.07);border-color:rgba(200,240,255,.2);color:#eaf6ff}
 body.skin-aurora .btn:hover{background:rgba(255,255,255,.12);border-color:rgba(94,242,194,.5)}
 body.skin-aurora .btn.primary,body.skin-aurora .play{background:linear-gradient(180deg,#ffc574,#ff9f3d);border-color:transparent;color:#1d1206;box-shadow:0 0 16px rgba(255,170,70,.4)}
@@ -63,7 +64,7 @@ body.skin-aurora .card:hover .poster::after,body.skin-aurora .card:focus .poster
 @keyframes auFrost{0%{opacity:0;filter:blur(3px)}100%{opacity:1;filter:blur(0)}}
 body.skin-aurora .name{margin:8px 6px 0;font-size:13px;font-weight:700;color:#f2fbff}
 body.skin-aurora .meta{margin:2px 6px 0;color:#a8c3d3}
-body.skin-aurora .badge{border-radius:999px;background:rgba(8,22,34,.6);backdrop-filter:blur(8px);border:1px solid rgba(94,242,194,.45)}
+body.skin-aurora .badge{border-radius:999px;background:rgba(8,22,34,.82);border:1px solid rgba(94,242,194,.45)}
 body.skin-aurora .hover{background:rgba(10,24,36,.86);backdrop-filter:blur(10px)}
 body.skin-aurora .bar i{background:linear-gradient(90deg,#5ef2c2,#8b7bff)}
 body.skin-aurora .back{background:rgba(4,12,20,.55);backdrop-filter:blur(6px)}
@@ -117,7 +118,7 @@ body.skin-aurora.nfp-open .app{padding-right:380px}
     cv.width = W; cv.height = H; horizon = Math.round(H*0.72);
     stars = Array.from({length: Math.round(W*H/2600)}, () => ({x:rnd(0,W), y:rnd(0,horizon*0.95), r:rnd(.3,1.2), p:rnd(0,6.28), s:rnd(.6,2)}));
     snow = Array.from({length: Math.round(W/7)}, () => ({x:rnd(0,W), y:rnd(0,H), r:rnd(.5,1.8), v:rnd(.25,.8), w:rnd(0,6.28), dx:0, dy:0}));
-    makeLand(); draw(true);
+    makeLand(); auroraLayer = null; draw(true);
   }
   const BANDS = [ {y:.30, amp:.08, f:.0040, sp:0.000088, h:.40, c1:"94,242,194", c2:"139,123,255", a:.95},
                   {y:.40, amp:.06, f:.0058, sp:-0.000068, h:.30, c1:"120,255,170", c2:"80,200,255", a:.7},
@@ -132,28 +133,34 @@ body.skin-aurora.nfp-open .app{padding-right:380px}
     gr.addColorStop(1, `rgb(${lerp(16,58)},${lerp(44,96)},${lerp(62,118)})`);
     ctx.fillStyle = gr; ctx.fillRect(0,0,W,horizon+2);
   }
-  // спрайт-градиент для каждой ленты рисуется один раз, дальше — только drawImage (быстро)
-  const sprites = BANDS.map(b => { const c = document.createElement("canvas"); c.width = 1; c.height = 128; const g = c.getContext("2d");
-    const gr = g.createLinearGradient(0,0,0,128); gr.addColorStop(0, `rgba(${b.c2},0)`); gr.addColorStop(.44, `rgba(${b.c2},.35)`);
-    gr.addColorStop(.68, `rgba(${b.c1},1)`); gr.addColorStop(.8, `rgba(${b.c1},.9)`); gr.addColorStop(1, `rgba(${b.c1},0)`); g.fillStyle = gr; g.fillRect(0,0,1,128); return c; });
-  function aurora(dm){
-    const k = 1 - dm*0.45;   // днём сияние бледнее
-    ctx.globalCompositeOperation = "lighter";
-    BANDS.forEach((b, bi) => {
-      const top = H*b.y, hh = H*b.h, sp = sprites[bi], step = 4;
-      for(let x=0; x<W; x+=step){
-        const ph = x*b.f + t*b.sp*1000;
-        const y = top + Math.sin(ph)*H*b.amp + Math.sin(ph*1.9 + t*0.00022)*H*b.amp*0.3;
-        const a = b.a*k*(0.6 + 0.4*Math.sin(ph*1.3 + t*0.00035))*(0.65 + 0.35*Math.sin(x*0.008 + t*0.00018));
-        if(a <= 0.02) continue;
-        ctx.globalAlpha = Math.min(1, a); ctx.drawImage(sp, x, y - hh*0.9, step, hh*1.2);
+  // v2 (15.12, «долбит по глазам»): сияние рисуется ОДИН РАЗ в отдельный слой с сильным размытием —
+  // никаких столбиков и покадровой ряби; на экране слой только очень медленно «дышит» яркостью (~1 минута)
+  let auroraLayer = null;
+  function makeAurora(){
+    auroraLayer = document.createElement("canvas"); auroraLayer.width = W; auroraLayer.height = H;
+    const g = auroraLayer.getContext("2d"); g.filter = "blur(" + Math.max(10, Math.round(W/70)) + "px)"; g.globalCompositeOperation = "lighter";
+    for(const b of BANDS){
+      const top = H*b.y, hh = H*b.h;
+      for(let x=-40; x<W+40; x+=2){
+        const ph = x*b.f;
+        const y = top + Math.sin(ph)*H*b.amp + Math.sin(ph*1.9 + 1.3)*H*b.amp*0.3;
+        const a = b.a*(0.6 + 0.4*Math.sin(ph*1.3 + 0.7))*(0.65 + 0.35*Math.sin(x*0.008 + 2.1));
+        const gr = g.createLinearGradient(0, y-hh, 0, y+hh*0.25);
+        gr.addColorStop(0, `rgba(${b.c2},0)`); gr.addColorStop(.5, `rgba(${b.c2},${a*0.3})`); gr.addColorStop(.85, `rgba(${b.c1},${a*0.8})`); gr.addColorStop(1, `rgba(${b.c1},0)`);
+        g.fillStyle = gr; g.fillRect(x, y-hh, 2, hh*1.25);
       }
-    });
+    }
+  }
+  function aurora(dm){
+    if(!auroraLayer) makeAurora();
+    const breathe = 0.88 + 0.12*Math.sin(t*0.0001);          // один вдох-выдох ≈ 60 секунд
+    ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (1 - dm*0.45)*breathe;
+    ctx.drawImage(auroraLayer, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
   function starsDraw(dm){
     const k = 1 - dm*0.9; if(k < 0.05) return;
-    for(const s of stars){ const a = k*(0.45 + 0.55*Math.abs(Math.sin(s.p + t*0.001*s.s)));
+    for(const s of stars){ const a = k*(0.4 + 0.5*Math.abs(Math.sin(s.p)));   // без мигания — яркость у каждой звезды своя, но постоянная
       ctx.fillStyle = `rgba(235,245,255,${a})`; ctx.fillRect(s.x, s.y, s.r, s.r); }
   }
   function shootDraw(){
