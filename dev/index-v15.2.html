@@ -235,6 +235,7 @@ body.skin-terraria .store-dot,body.skin-terraria .store-chip{border-radius:0}
 .empty-state{color:var(--muted);text-align:center;padding:60px 0}
 /* modal */
 .back{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+#askBack{z-index:12}
 .back.show{display:flex}
 .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(760px,100%);max-height:94vh;overflow:auto;box-shadow:0 20px 60px #000c}
 .modal h3{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:17px}
@@ -755,7 +756,7 @@ textarea{resize:vertical;min-height:110px}
 <script>
 /* ---------- v17.9: журнал ошибок (data\errors.log) — ловим всё, что раньше пропадало молча ---------- */
 // v17.9: F5 / Ctrl+R — перезагрузка окна самой страницей (в окне exe F5 иногда не срабатывал)
-document.addEventListener("keydown", e => { if(e.key==="F5" || (e.ctrlKey && e.code==="KeyR")){ e.preventDefault(); e.stopImmediatePropagation(); location.reload(); } }, true);
+document.addEventListener("keydown", e => { const t = e.target; if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; if(e.key==="F5" || (e.ctrlKey && e.code==="KeyR")){ e.preventDefault(); e.stopImmediatePropagation(); location.reload(); } }, true);
 window.ERRLOG = (function(){
   const q = [], seen = new Map(); let sent = 0, timer = null; const MAX = 40;
   const ctx = () => { const o = {}; try{ o.v = typeof IGROTEKA_VERSION!=="undefined" ? IGROTEKA_VERSION : "?"; }catch(e){}
@@ -1111,7 +1112,7 @@ async function maybeTour179(){
   let seen = ""; try{ seen = localStorage.getItem("igroteka.tour179")||""; }catch(e){}
   if(seen || !lib.games.length) return;
   await new Promise(r=>setTimeout(r, 2500));
-  if(document.querySelector("#impBack.show, #askBack.show, #wizBack.show, #setBack.show")) return;   // занято — спросим в следующий раз
+  if(document.querySelector("#impBack.show, #askBack.show, #wizBack.show, #setBack.show, #czBack.show, #guideBack.show")) return;   // занято — спросим в следующий раз
   try{ localStorage.setItem("igroteka.tour179", "1"); }catch(e){}
   const ok = await ask("👋 Игротека обновилась", `Многое переехало и добавилось: меню слева, ⚙ Настройки, 🎨 Оформление, Epic Games по желанию,
     значки «откуда игра» на плитках…<br><br>Показать за минуту, где что теперь находится?<br><br>
@@ -1899,7 +1900,7 @@ function syncStats(){
   if(!PC || !PC.scanned || lib.statsScanned===PC.scanned) return linked; PC.stats = PC.stats||{};
   for(const p of (PC.games||[])) if(p.ra){ const g = lib.games.find(g=>g.raId===p.ra || (!g.raId && norm(g.title)===norm(p.name))); if(g) g.raId = p.ra; }
   for(const p of (PC.games||[])) if(p.statKey){ const g = lib.games.find(g=>g.statKey===p.statKey || (!g.statKey && norm(g.title).startsWith(norm(p.name)))); if(g){ g.statKey=p.statKey; if(p.launch && !g.launch) g.launch=p.launch; } }
-  for(const g of lib.games){ const st = PC.stats[g.statKey || (g.raId ? "ra:"+g.raId : (String(g.pcKey||"").startsWith("epic:") ? (srcCfg().epic ? g.pcKey : "") : appidOf(g)))]; if(st) applyStat(g, st); }
+  for(const g of lib.games){ const ek = String(g.pcKey||"").startsWith("epic:") && srcCfg().epic && PC.stats[g.pcKey] ? g.pcKey : null; const st = PC.stats[ek || g.statKey || (g.raId ? "ra:"+g.raId : appidOf(g))]; if(st) applyStat(g, st); }
   for(const g of lib.games) if(g.status==="unstarted" && (g.hours||0)>0){ g.status="playing"; if(!g.started) g.started=today(); }
   lib.statsScanned = PC.scanned; return true;
 }
@@ -1967,9 +1968,10 @@ async function autoUnstarted(){
   const cfg = srcCfg();
   if(!PC || !PC.games || !(cfg.steam || cfg.epic)) return 0;
   const seen = new Set(lib.pcSeen||[]); let order=Math.max(0,...lib.games.map(x=>x.order||0));
-  const st = [], ep = [];
+  const st = [], ep = [], names = new Set();
   for(const p of pcVisible()){
-    if(!p.unplayed || seen.has(p.key) || alreadyHave(p)) continue;
+    if(!p.unplayed || seen.has(p.key) || alreadyHave(p) || names.has(norm(p.name))) continue;
+    names.add(norm(p.name));
     if(p.steam) st.push(p); else if(srcOf(p)==="epic") ep.push(p);
   }
   let addEp = ep.length && !lib.epicNo;
@@ -2028,7 +2030,7 @@ function storeOf(g){
   if(k.startsWith("epic:") || /^com\.epicgames\./i.test(L)) return ["epic","🎮","Epic Games","https://store.epicgames.com/favicon.ico"];
   if(k.startsWith("gog:") || /goggalaxy:/i.test(L)) return ["gog","🟪","GOG","https://www.gog.com/favicon.ico"];
   if(g.raId || k.startsWith("ra:")) return ["emu","🕹","Эмулятор"];
-  if(appidOf(g) && !(L && !/^[a-z][a-z0-9.+-]*:\/\//i.test(L))) return ["steam","🟦","Steam","https://store.steampowered.com/favicon.ico"];
+  if((g.appid || k.startsWith("steam:") || /^steam:/i.test(L)) && !(L && !/^[a-z][a-z0-9.+-]*:\/\//i.test(L))) return ["steam","🟦","Steam","https://store.steampowered.com/favicon.ico"];
   if(g.statKey || (L && !/^[a-z][a-z0-9.+-]*:\/\//i.test(L)) || k.startsWith("pc:") || k.startsWith("port:")) return ["pc","💻","ПК"];
   return null;
 }
@@ -2036,7 +2038,7 @@ function storeOf(g){
 // значки магазинов в «Где игра» слева
 const SRC_IC = {steam:["steam","🟦","Steam","https://store.steampowered.com/favicon.ico"], epic:["epic","🎮","Epic Games","https://store.epicgames.com/favicon.ico"]};
 // порядок: значок из лаунчера на этом ПК (data/storeicons, готовит поиск игр) → значок с сайта магазина → эмодзи
-const storeIc = so => so[3] ? `<img class="store-ic" src="data/storeicons/${so[0]}.png" data-web="${so[3]}" alt="" onerror="if(this.dataset.web){ this.src=this.dataset.web; this.dataset.web=''; } else this.replaceWith(document.createTextNode('${so[1]}'))">` : so[1];
+const storeIc = so => so[3] ? `<img class="store-ic" src="data/storeicons/${so[0]}.png" data-web="${so[3]}" alt="" referrerpolicy="no-referrer" onerror="if(this.dataset.web){ this.src=this.dataset.web; this.dataset.web=''; } else this.replaceWith(document.createTextNode('${so[1]}'))">` : so[1];
 function srcLabel(g){ const k=String(g.pcKey||""); return k.startsWith("steam:")||appidOf(g) ? "Steam" : k.startsWith("epic:") ? "Epic" : k.startsWith("gog:") ? "GOG" : g.launch ? "ПК" : "вручную"; }
 async function openDups(){
   const groups = dupGroups();

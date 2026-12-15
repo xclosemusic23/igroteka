@@ -178,6 +178,7 @@ function Read-Request($client) {
     if ($n -le 0) { break }
     $got += $n
   }
+  if ($got -lt $len) { return $null }   # v17.9: соединение оборвалось посреди данных — не принимаем обрезанное (иначе мог записаться битый список)
   $url = $first[1]; $q = @{}
   $qi = $url.IndexOf('?')
   $path = if ($qi -ge 0) { $url.Substring(0, $qi) } else { $url }

@@ -245,8 +245,8 @@ if ($epicOn -and (Test-Path $cc) -and -not @($eg.Values | Where-Object { $_.owne
     }
   } catch {}
 }
-$n = 0; $nOwn = 0
-foreach ($an in @($eg.Keys)) {
+$n = 0; $nOwn = 0; $egSeen = @{}
+foreach ($an in @(@($eg.Keys) | Sort-Object { -not $egInst.ContainsKey($_) })) {
   $e = $eg[$an]; $ci = $null; if ($e.item -and $cat.ContainsKey([string]$e.item)) { $ci = $cat[[string]$e.item] }
   $name = $e.name; if (-not $name -and $ci) { $name = G $ci 'title' }
   if (-not $name) { continue }
@@ -257,6 +257,8 @@ foreach ($an in @($eg.Keys)) {
   }
   if ($name -match $skip -or $name -match '(?i)unreal engine|epic games launcher') { continue }
   if ($steamNames.ContainsKey((NormS $name))) { continue }   # уже есть в Steam — Steam главнее
+  if ($egSeen.ContainsKey((NormS $name))) { continue }       # два издания с одним названием — одна запись
+  $egSeen[(NormS $name)] = 1
   $cover = $null; $wide = $null
   if ($ci) { foreach ($im in @(G $ci 'keyImages')) { if (-not $im) { continue }; $tp = G $im 'type'
       if ($tp -eq 'DieselGameBoxTall') { $cover = G $im 'url' } elseif ($tp -eq 'OfferImageTall' -and -not $cover) { $cover = G $im 'url' } elseif ($tp -eq 'DieselGameBox' -and -not $wide) { $wide = G $im 'url' } } }
@@ -269,7 +271,7 @@ foreach ($an in @($eg.Keys)) {
   $src = if ($inst) { 'Epic' } elseif ($h -gt 0) { 'Epic (не установлена)' } else { 'Epic (не начато)' }
   $o = [ordered]@{ key = $key; name = $name; source = $src; steam = 0; genres = @($e.genres | Where-Object { $_ }); coverUrl = $cover; image = $null; launch = $launch }
   if (-not $inst -and $h -gt 0) { $o.optional = $true }
-  if ($h -le 0) { $o.unplayed = $true }
+  if ($h -le 0 -and (-not $inst -or $egTime.Count)) { $o.unplayed = $true }   # установленную без данных о часах (старый лаунчер) «Не начато» не считаем
   [void]$games.Add($o)
   if ($inst) { $n++ } else { $nOwn++ }
 }
@@ -573,27 +575,26 @@ if ($ra) {
 }
 
 # ---------- v17.9: значки магазинов для плиток — из установленных лаунчеров (data\storeicons\*.png) ----------
-try {
-  Add-Type -AssemblyName System.Drawing
-  $icDir = Join-Path $root 'data\storeicons'; New-Item -ItemType Directory -Force -Path $icDir | Out-Null
-  $icSrc = @{
-    steam = @((Join-Path $steam 'steam.exe'))
-    epic  = @((Join-Path $env:LOCALAPPDATA 'Epic Games\Launcher\EpicGamesLauncher.exe'),
-              (Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe'),
-              (Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher\Portal\Binaries\Win32\EpicGamesLauncher.exe'),
-              (Join-Path $env:ProgramFiles 'Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe'))
-    gog   = @((Join-Path ${env:ProgramFiles(x86)} 'GOG Galaxy\GalaxyClient.exe'), (Join-Path $env:ProgramFiles 'GOG Galaxy\GalaxyClient.exe'))
-  }
-  foreach ($k in $icSrc.Keys) {
-    $png = Join-Path $icDir "$k.png"
+try { Add-Type -AssemblyName System.Drawing } catch {}
+$icDir = Join-Path $root 'data\storeicons'
+try { New-Item -ItemType Directory -Force -Path $icDir | Out-Null } catch {}
+function Ic-Paths($bases, $rel) { foreach ($b in $bases) { if ($b) { try { Join-Path $b $rel } catch {} } } }
+$icSrc = [ordered]@{
+  steam = @(Ic-Paths @($steam) 'steam.exe')
+  epic  = @((Ic-Paths @($env:LOCALAPPDATA) 'Epic Games\Launcher\EpicGamesLauncher.exe') + (Ic-Paths @(${env:ProgramFiles(x86)}, $env:ProgramFiles) 'Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe') + (Ic-Paths @(${env:ProgramFiles(x86)}) 'Epic Games\Launcher\Portal\Binaries\Win32\EpicGamesLauncher.exe'))
+  gog   = @(Ic-Paths @(${env:ProgramFiles(x86)}, $env:ProgramFiles) 'GOG Galaxy\GalaxyClient.exe')
+}
+foreach ($k in @($icSrc.Keys)) {
+  try {
     if ($k -eq 'epic' -and -not $epicOn) { continue }   # Epic — только если подключён
+    $png = Join-Path $icDir "$k.png"
     if (Test-Path $png) { continue }
-    $exe = $icSrc[$k] | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    $exe = @($icSrc[$k]) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
     if (-not $exe) { continue }
     $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
     if ($ic) { $bmp = $ic.ToBitmap(); $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose(); $ic.Dispose() }
-  }
-} catch {}
+  } catch {}
+}
 
 # ---------- запись ----------
 $json = ConvertTo-Json -InputObject ([ordered]@{ scanned = (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss'); games = @($games); stats = $stats }) -Depth 6 -Compress
