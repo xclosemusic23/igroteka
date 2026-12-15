@@ -2032,7 +2032,8 @@ function storeOf(g){
   return null;
 }
 // значок магазина берётся с его сайта (как на вкладке браузера); нет интернета — прежний значок-эмодзи
-const storeIc = so => so[3] ? `<img class="store-ic" src="${so[3]}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${so[1]}'))">` : so[1];
+// порядок: значок из лаунчера на этом ПК (data/storeicons, готовит поиск игр) → значок с сайта магазина → эмодзи
+const storeIc = so => so[3] ? `<img class="store-ic" src="data/storeicons/${so[0]}.png" data-web="${so[3]}" alt="" onerror="if(this.dataset.web){ this.src=this.dataset.web; this.dataset.web=''; } else this.replaceWith(document.createTextNode('${so[1]}'))">` : so[1];
 function srcLabel(g){ const k=String(g.pcKey||""); return k.startsWith("steam:")||appidOf(g) ? "Steam" : k.startsWith("epic:") ? "Epic" : k.startsWith("gog:") ? "GOG" : g.launch ? "ПК" : "вручную"; }
 async function openDups(){
   const groups = dupGroups();

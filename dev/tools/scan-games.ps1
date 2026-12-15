@@ -572,6 +572,29 @@ if ($ra) {
   } catch { Write-Host '  RetroAchievements: не удалось получить данные' -ForegroundColor Red }
 }
 
+# ---------- v17.9: значки магазинов для плиток — из установленных лаунчеров (data\storeicons\*.png) ----------
+try {
+  Add-Type -AssemblyName System.Drawing
+  $icDir = Join-Path $root 'data\storeicons'; New-Item -ItemType Directory -Force -Path $icDir | Out-Null
+  $icSrc = @{
+    steam = @((Join-Path $steam 'steam.exe'))
+    epic  = @((Join-Path $env:LOCALAPPDATA 'Epic Games\Launcher\EpicGamesLauncher.exe'),
+              (Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe'),
+              (Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher\Portal\Binaries\Win32\EpicGamesLauncher.exe'),
+              (Join-Path $env:ProgramFiles 'Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe'))
+    gog   = @((Join-Path ${env:ProgramFiles(x86)} 'GOG Galaxy\GalaxyClient.exe'), (Join-Path $env:ProgramFiles 'GOG Galaxy\GalaxyClient.exe'))
+  }
+  foreach ($k in $icSrc.Keys) {
+    $png = Join-Path $icDir "$k.png"
+    if ($k -eq 'epic' -and -not $epicOn) { continue }   # Epic — только если подключён
+    if (Test-Path $png) { continue }
+    $exe = $icSrc[$k] | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    if (-not $exe) { continue }
+    $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+    if ($ic) { $bmp = $ic.ToBitmap(); $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose(); $ic.Dispose() }
+  }
+} catch {}
+
 # ---------- запись ----------
 $json = ConvertTo-Json -InputObject ([ordered]@{ scanned = (Get-Date -Format 'yyyy-MM-ddTHH:mm:ss'); games = @($games); stats = $stats }) -Depth 6 -Compress
 $text = "// Игры, найденные на компьютере $(Get-Date -Format 'yyyy-MM-dd HH:mm'). Создаётся программой «Найти игры на ПК».`nwindow.PC_GAMES = $json;`n"
