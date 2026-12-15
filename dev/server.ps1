@@ -288,6 +288,20 @@ function Handle($req) {
         Write-Atomic $prefsFile $req.body
         SendJson $st @{ ok = $true }; return
       }
+      '/api/errlog' {
+        # v17.9: журнал ошибок окна Игротеки — data\errors.log (до 512 КБ, потом errors-old.log)
+        $ef = Join-Path $data 'errors.log'
+        if ($m -eq 'GET') {
+          if (Test-Path $ef) { $lines = @(Get-Content -LiteralPath $ef -Encoding UTF8 -Tail 300); SendText $st '200 OK' ($lines -join "`r`n") } else { SendText $st '200 OK' '' }
+          return
+        }
+        if ($req.body.Length -gt 65536) { SendText $st '413 Payload Too Large' 'много'; return }
+        $items = ConvertFrom-Json ($utf8.GetString($req.body))   # без @(): в PowerShell 5.1 массив иначе станет одним элементом
+        if ((Test-Path $ef) -and ((Get-Item -LiteralPath $ef).Length -gt 524288)) { Move-Item -LiteralPath $ef (Join-Path $data 'errors-old.log') -Force }
+        $out = foreach ($x in $items) { ("{0}  v{1}  [{2}] {3}  (вид: {4}, тема: {5}, список готов: {6})  {7}" -f $x.t, $x.v, $x.kind, $x.msg, $x.view, $x.skin, $x.ready, $x.stack) -replace "[\r\n]+", ' ' }
+        if ($out) { Add-Content -LiteralPath $ef -Value $out -Encoding UTF8 }
+        SendJson $st @{ ok = $true }; return
+      }
       '/api/ping' { SendJson $st @{ ok = $true; playing = @($script:sessions.Keys); starting = @($script:sessions.Keys | Where-Object { -not $script:sessions[$_].up }) }; return }
       '/api/playtime' { if (Test-Path $ptFile) { Send $st '200 OK' 'application/json; charset=utf-8' ([IO.File]::ReadAllBytes($ptFile)) } else { SendText $st '200 OK' '{}' 'application/json; charset=utf-8' }; return }
       '/api/data' {
@@ -532,7 +546,7 @@ function Handle($req) {
   $full = [IO.Path]::GetFullPath((Join-Path $root ($rel -replace '/', '\')))
   if (-not $full.StartsWith($root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $full -PathType Leaf)) { SendText $st '404 Not Found' 'не найдено'; return }
   $rel = $full.Substring($root.TrimEnd('\').Length + 1).Replace('\', '/')
-  if ($rel -match '(?i)^(tools/|data/savebackups|data/(igroteka\.json|prefs\.json|pc-games\.js|playtime\.json|battery\.json|backups/|server\.log|.*\.tmp$))') { SendText $st '403 Forbidden' 'нет доступа'; return }
+  if ($rel -match '(?i)^(tools/|data/savebackups|data/(igroteka\.json|prefs\.json|pc-games\.js|playtime\.json|battery\.json|backups/|server\.log|errors(-old)?\.log|.*\.tmp$))') { SendText $st '403 Forbidden' 'нет доступа'; return }
   $ext = [IO.Path]::GetExtension($full).ToLower()
   $ct = $types[$ext]; if (-not $ct) { $ct = 'application/octet-stream' }
   if ($rel -eq 'index.html' -or $rel -eq 'prefs-export.html') {

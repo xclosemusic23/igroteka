@@ -134,6 +134,16 @@ body.no-bat .bat-row{display:none}
     BAT.start();
     ["restoreListBtn","exportBtn","importBtn","importFile"].forEach(id=>mv(id,"data"));
     ["newsBtn","updCheck","helpBtn"].forEach(id=>mv(id,"about"));
+    // v17.9: журнал ошибок — скопировать и прислать разработчику
+    { const ab = document.querySelector('#setBack [data-sp="about"]');
+      const eb = document.createElement("div"); eb.className = "g"; eb.id = "errLogBtn"; eb.title = "Скопировать журнал ошибок — вставь его в чат или в «Написать разработчику»";
+      const lbl = () => { const n = window.ERRLOG ? ERRLOG.count() : 0; eb.textContent = "🐞 Журнал ошибок — скопировать" + (n ? ` (за этот запуск: ${n})` : ""); };
+      eb.onclick = async () => { try{
+          const t = await api("/api/errlog");
+          if(!String(t).trim()){ toast("Журнал пуст — ошибок не было 👍"); return; }
+          await navigator.clipboard.writeText(String(t)); toast("Журнал скопирован — вставь его в чат (Ctrl+V)");
+        }catch(e){ toast("Не получилось: " + (e.message||e), true); } };
+      if(ab){ ab.appendChild(eb); lbl(); g$("setBtn") && g$("setBtn").addEventListener("click", lbl); } }
     // заголовки пустых блоков убираем
     aside.querySelectorAll("h4").forEach(h=>{ if(/^(Компьютер|Резервная копия)$/i.test(h.textContent.trim())) h.remove(); });
     // Итоги / Награды / Альбом — внутри «🏆 Прогресс»

@@ -730,6 +730,36 @@ textarea{resize:vertical;min-height:110px}
 </div>
 <div class="toast" id="toast"></div>
 
+<script>
+/* ---------- v17.9: журнал ошибок (data\errors.log) — ловим всё, что раньше пропадало молча ---------- */
+window.ERRLOG = (function(){
+  const q = [], seen = new Map(); let sent = 0, timer = null; const MAX = 40;
+  const ctx = () => { const o = {}; try{ o.v = typeof IGROTEKA_VERSION!=="undefined" ? IGROTEKA_VERSION : "?"; }catch(e){}
+    try{ o.view = (typeof ui!=="undefined" && ui) ? ui.view : ""; }catch(e){} try{ o.skin = localStorage.getItem("igroteka.skin")||""; }catch(e){}
+    try{ o.ready = !!window.libReady; }catch(e){} return o; };
+  function flush(){ timer = null;
+    let ok = false; try{ ok = typeof SERVER!=="undefined" && SERVER && typeof TOKEN!=="undefined"; }catch(e){}
+    if(!ok){ if(q.length) timer = setTimeout(flush, 3000); return; }
+    if(!q.length) return; const batch = q.splice(0, q.length);
+    fetch("/api/errlog", {method:"POST", headers:{"X-Igroteka": TOKEN, "Content-Type":"application/json"}, body: JSON.stringify(batch)}).catch(()=>{});
+  }
+  function add(kind, msg, stack){
+    msg = String(msg||"").slice(0, 400); if(!msg) return;
+    const key = kind+"|"+msg; const n = (seen.get(key)||0)+1; seen.set(key, n);
+    if(n > 1 || sent >= MAX) return;   // одинаковое — один раз за запуск
+    sent++; q.push(Object.assign({t: new Date().toISOString(), kind, msg, stack: String(stack||"").split("\n").slice(0,6).join(" | ").slice(0,900)}, ctx()));
+    if(!timer) timer = setTimeout(flush, 1500);
+  }
+  window.addEventListener("error", e => { if(e && e.message) add("error", e.message+(e.filename?` @${String(e.filename).split("/").pop()}:${e.lineno}:${e.colno}`:""), e.error && e.error.stack); });
+  window.addEventListener("unhandledrejection", e => { const r = e && e.reason; add("promise", r && (r.message||r), r && r.stack); });
+  const ce = console.error.bind(console), cw = console.warn.bind(console);
+  const txt = a => a.map(x => x instanceof Error ? x.message : (typeof x==="object" ? (()=>{ try{ return JSON.stringify(x).slice(0,200); }catch(_){ return String(x); } })() : String(x))).join(" ");
+  const stk = a => (a.find(x => x instanceof Error)||{}).stack;
+  console.error = (...a) => { ce(...a); try{ add("console.error", txt(a), stk(a)); }catch(_){} };
+  console.warn  = (...a) => { cw(...a); try{ add("console.warn", txt(a), stk(a)); }catch(_){} };
+  return { add: (where, e) => add("catch:"+where, e && (e.message||e), e && e.stack), count: () => sent };
+})();
+</script>
 <script src="data/library.js"></script>
 <script>
 "use strict";
