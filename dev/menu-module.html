@@ -103,7 +103,10 @@ body.no-bat .bat-row{display:none}
     gear.onclick = () => openSet(); if(prof) prof.parentNode.insertBefore(gear, prof);
     // всё редкое — в окно настроек (кнопки переезжают вместе со своими обработчиками)
     ["scanBtn","pcBtn","dupBtn","keyBtn","raBtn"].forEach(id=>mv(id,"pc"));
-    ["skinBtn"].forEach(id=>mv(id,"look"));
+    // v17.9: «🎨 Оформление» снова в меню слева (под «🏆 Прогресс»); в ⚙ → «Вид и звук» — ссылка на то же окно
+    { const sk = document.createElement("div"); sk.className = "g"; sk.textContent = "🎨 Оформление";
+      sk.onclick = () => { closeSet(); const s = g$("skinBtn"); if(s) s.click(); };
+      document.querySelector('#setBack [data-sp="look"]').appendChild(sk); }
     const snd = document.createElement("div"); snd.className = "g"; snd.textContent = "🔊 Звуки"; snd.onclick = () => { closeSet(); const s = g$("sndBtn"); if(s) s.click(); };
     document.querySelector('#setBack [data-sp="look"]').appendChild(snd);
     // что показывать (17.7.3): «▶ Продолжить» можно отключить совсем
@@ -156,7 +159,9 @@ body.no-bat .bat-row{display:none}
     const prog = mk("progBtn", "🏆 Прогресс", "Итоги, паспорт, альбом карточек и награды", () => { if(!/^(stats|awards)$/.test(ui.view)){ ui.view = "stats"; } render(); document.querySelector("main").scrollTop = 0; });
     aside.insertBefore(cont, first);
     const pick = g$("pickBtn"), cat = g$("catBtn");
-    if(pick) aside.insertBefore(pick, first); aside.insertBefore(prog, first); if(cat) aside.insertBefore(cat, first);
+    if(pick) aside.insertBefore(pick, first); aside.insertBefore(prog, first);
+    { const sb = g$("skinBtn"); if(sb){ sb.style.display = ""; aside.insertBefore(sb, first); } }
+    if(cat) aside.insertBefore(cat, first);
     // сворачиваемые блоки: Жанры, Серии, Подборки
     let closed = {}; try{ closed = JSON.parse(localStorage.getItem("igroteka.coll")||"{}")||{}; }catch(e){}
     const coll = (h, boxes, key) => { if(!h) return; h.classList.add("coll-h");

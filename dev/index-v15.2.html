@@ -732,6 +732,8 @@ textarea{resize:vertical;min-height:110px}
 
 <script>
 /* ---------- v17.9: журнал ошибок (data\errors.log) — ловим всё, что раньше пропадало молча ---------- */
+// v17.9: F5 / Ctrl+R — перезагрузка окна самой страницей (в окне exe F5 иногда не срабатывал)
+document.addEventListener("keydown", e => { if(e.key==="F5" || (e.ctrlKey && e.code==="KeyR")){ e.preventDefault(); e.stopImmediatePropagation(); location.reload(); } }, true);
 window.ERRLOG = (function(){
   const q = [], seen = new Map(); let sent = 0, timer = null; const MAX = 40;
   const ctx = () => { const o = {}; try{ o.v = typeof IGROTEKA_VERSION!=="undefined" ? IGROTEKA_VERSION : "?"; }catch(e){}
