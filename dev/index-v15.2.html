@@ -183,6 +183,14 @@ body.skin-terraria .store-dot,body.skin-terraria .store-chip{border-radius:0}
 .mock .hl{outline:2px solid #f0a442;outline-offset:2px;border-radius:2px}
 .safe{font-size:12px;color:var(--muted);margin-top:8px}
 /* экскурсия */
+.guide-back{position:fixed;inset:0;z-index:60;background:#000a;display:none;align-items:center;justify-content:center}
+.guide-back.show{display:flex}
+.guide{width:min(900px,94vw);height:min(640px,88vh);background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;box-shadow:0 20px 60px #000c;overflow:hidden}
+.guide-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)} .guide-h b{flex:1;font-size:16px}
+.guide-b{flex:1;display:flex;min-height:0} .guide-b nav{width:200px;padding:10px;border-right:1px solid var(--line);overflow:auto}
+.guide-b nav .g{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;margin-bottom:2px} .guide-b nav .g:hover{background:var(--panel2)} .guide-b nav .g.on{background:var(--panel2);color:var(--accent);font-weight:700}
+.guide-c{flex:1;overflow:auto;padding:16px 22px;font-size:14px;line-height:1.55;color:var(--text)} .guide-c h3{margin:0 0 10px;font-size:18px}
+.guide-c li{margin-bottom:6px} .guide-c p{margin:0 0 10px} .guide-c .hint{color:var(--muted)}
 .tour-spot{position:fixed;z-index:30;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.62),0 0 0 3px var(--accent);pointer-events:none;transition:all .25s}
 .tour-tip{position:fixed;z-index:31;width:300px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;box-shadow:0 14px 40px #000c;transition:all .25s}
 .tour-tip b{display:block;margin-bottom:4px;font-size:15px} .tour-tip p{margin:0 0 12px;color:#c6cad3;font-size:13px}
@@ -777,7 +785,7 @@ window.ERRLOG = (function(){
 "use strict";
 /* ---------- настройки вида и звуков: хранятся в data/prefs.json, чтобы не сбрасывались ---------- */
 (function(){
-  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores","igroteka.skin","igroteka.skinbg","igroteka.contHide","igroteka.contClosed","igroteka.batShow","igroteka.batLow"], T = "__IGROTEKA_TOKEN__";
+  const K = ["igroteka.ui","igroteka.sound","igroteka.sndcfg","igroteka.netauto","igroteka.netrem","igroteka.netnick","igroteka.netmail","igroteka.skipver","igroteka.stores","igroteka.skin","igroteka.skinbg","igroteka.contHide","igroteka.contClosed","igroteka.batShow","igroteka.batLow","igroteka.tour179"], T = "__IGROTEKA_TOKEN__";
   if(T.startsWith("__")) return;
   let P = null; try{ P = __IGROTEKA_PREFS__; }catch(e){}
   const send = ()=>{ const o={}; for(const k of K){ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }
@@ -986,26 +994,31 @@ async function afterWizard(){
   if(wiz.scan) startScan(true);
 }
 
-/* ---------- экскурсия ---------- */
-const TOUR = [
-  ["#content .card", "Плитка игры", "Наведи мышку — увидишь свой комментарий, часы, достижения и кнопку ▶ Играть. Нажми на плитку — откроется окно игры: статус, оценка ★, даты, обложка."],
-  ["#addBtn", "Добавить игру", "Новая игра вручную. Обложку можно просто скопировать в интернете и нажать Ctrl+V."],
-  ["#chips", "Фильтр по статусу", "Пройдено, Играю, Брошено, Хочу пройти — показывает только нужные."],
-  ["#genres", "Жанры", "Слева — жанры и счётчики. Внизу — сколько всего пройдено."],
-  ["#statsBtn", "Итоги и статистика", "Сколько прошёл за год, любимый жанр, лучшие игры по твоей оценке."],
-  ["#catBtn", "Каталог и скидки", "Отдельная вкладка: раздачи Epic, бесплатные игры и скидки на твои «Хочу пройти» — с демо-версиями."],
-  ["#awardsBtn", "Награды", "Достижения самой Игротеки: за пройденные игры, часы, оценки, марафоны. Открываются сами."],
-  ["#pickBtn", "Во что поиграть?", "Не знаешь, что начать? Игротека выберет случайную игру из «Хочу пройти»."],
-  ["#scanBtn", "Обновить с ПК", "Найти новые игры на компьютере и обновить часы и достижения Steam."],
-  ["#profBtn", "Профили", "У каждого свой список: можно завести профиль для друга или брата."],
+/* ---------- экскурсия (v17.9: под новое меню; скрытые кнопки пропускаются) ---------- */
+window.TOUR_ALL = [
+  ["#content .card", "Плитка игры", "Наведи мышку — комментарий, часы, достижения и кнопка «▶ Играть». Рядом с ней и в углу плитки — откуда игра: 🟦 Steam, 🎮 Epic, 🟪 GOG, 💻 ПК, 🕹 Эмулятор. Нажми на плитку — откроется окно игры."],
+  ["#addBtn", "Добавить игру", "Новая игра вручную. Обложку можно скопировать в интернете и нажать Ctrl+V."],
+  ["#chips", "Фильтр по статусу", "Пройдено, Играю, Не начато, Брошено, Хочу пройти — показывает только нужные."],
+  ["#contBtn", "▶ Продолжить", "Главная: последние игры крупно, с кнопкой «Играть» и заметкой «где остановился»."],
+  ["#pickBtn", "🎲 Во что поиграть?", "Не знаешь, что начать, — Игротека выберет игру за тебя."],
+  ["#progBtn", "🏆 Прогресс", "Итоги и статистика, Игровой паспорт с уровнем, Альбом коллекционных карточек и Награды — всё здесь."],
+  ["#skinBtn", "🎨 Оформление", "Темы Игротеки: Классика, 2026, Террария, Ретро PS1 и свой фон. Меняются сразу."],
+  ["#catBtn", "🛒 Каталог и скидки", "Раздачи Epic, бесплатные игры и скидки на твои «Хочу пройти»."],
+  ["#srcList", "Где игра", "Установлено на ПК, Steam, Epic Games, порты и скачанные, не установлено. Epic подключается по желанию — строчкой «＋ Подключить Epic Games»."],
+  ["#batRow", "Заряд устройств", "Клавиатура, мышь, наушники по Bluetooth и геймпад DualSense. Когда заряд низкий — напомнит."],
+  ["#setBtn", "⚙ Настройки", "Игры и ПК (поиск игр, Steam-ключ, Epic, RetroAchievements), вид и звук, данные и копии, «О программе». Там же — полный справочник «❓ Как пользоваться»."],
+  [".netfoot", "Друзья и сеть", "По желанию: войди в сеть — и добавляй друзей по коду, смотри их полки, переписывайся, зови поиграть и заказывай игры-вызовы."],
+  ["#profBtn", "Профили", "У каждого свой список: можно завести профиль для брата или друга."],
 ];
 function runTour(){
   return new Promise(done=>{
+    const vis = q => { const e = document.querySelector(q); return e && e.getClientRects().length && e.offsetWidth ? e : null; };
+    const TOUR = window.TOUR_ALL.filter(t=>vis(t[0]));   // только то, что сейчас видно на экране — счётчик шагов честный
     let i=0; const spot=$("#tourSpot"), tip=$("#tourTip");
     const end=()=>{ spot.style.display="none"; tip.style.display="none"; document.removeEventListener("keydown",key); done(); };
     const key=e=>{ if(e.key==="Escape") end(); if(e.key==="Enter"||e.key==="ArrowRight") next(); };
     const show=()=>{
-      let el=null; while(i<TOUR.length && !(el=document.querySelector(TOUR[i][0]))) i++;
+      let el=null; while(i<TOUR.length && !(el=vis(TOUR[i][0]))) i++;
       if(i>=TOUR.length) return end();
       el.scrollIntoView({block:"nearest"});
       const r=el.getBoundingClientRect(), pad=6;
@@ -1023,6 +1036,83 @@ function runTour(){
     document.addEventListener("keydown",key);
     show();
   });
+}
+
+/* ---------- v17.9: справочник «Как пользоваться» ---------- */
+const GUIDE = [
+ ["start","🏠 Главное", `<p>Игротека — твоя полка игр: что прошёл, во что играешь, что хочешь пройти. Все данные лежат у тебя на компьютере, в папке Игротеки.</p>
+  <ul><li><b>Меню слева</b>: ▶ Продолжить (главная), 🎲 Во что поиграть?, 🏆 Прогресс, 🎨 Оформление, 🛒 Каталог и скидки. Ниже — «Где игра», Жанры, Серии и Подборки (сворачиваются кликом по заголовку).</li>
+  <li><b>Шапка</b>: фильтры по статусу, поиск, сортировка, размер плиток, вид <b>Плитка / Полка</b>; справа — заряд устройств, 📰 Что нового, ⬆ обновления, ⚙ Настройки и профиль.</li>
+  <li><b>Плитка</b>: наведи — увидишь часы, достижения, комментарий и «▶ Играть». Значок рядом и в углу — откуда игра: 🟦 Steam, 🎮 Epic, 🟪 GOG, 💻 ПК, 🕹 Эмулятор.</li>
+  <li><b>Окно игры</b> (клик по плитке): статус, оценка, жанр, серия, «где я остановился», комментарий, обложка, запуск.</li>
+  <li><b>Статусы</b>: Играю, Пройдено, Не пройдено, Брошено, Не начато, Хочу пройти.</li></ul>
+  <p><b>Клавиши:</b> Esc — закрыть окно, F5 — перезагрузить, Ctrl+V — вставить обложку или картинку в чат.</p>`],
+ ["steam","🟦 Steam", `<ol><li>⚙ Настройки → «Игры и ПК» → <b>🔄 Обновить с ПК</b>. Игротека найдёт установленные игры Steam, часы и предложит добавить новые.</li>
+  <li><b>🔑 Steam-ключ</b> (по желанию) — чтобы видеть достижения и всю библиотеку: открой страницу ключа Steam (ссылка в окне ключа), войди, в «Domain Name» напиши <b>localhost</b>, поставь галочку и нажми Register. Скопируй ключ и вставь в Игротеку.</li>
+  <li>В настройках приватности Steam сведения об играх должны быть открыты для всех — иначе Steam не отдаёт библиотеку и достижения.</li></ol>
+  <p>Купленные, но ни разу не запущенные игры Steam попадают в список со статусом <b>«Не начато»</b>. Когда начнёшь играть — статус сменится сам.</p>`],
+ ["epic","🎮 Epic Games", `<p>Epic подключается <b>только по желанию</b>. Пока не подключишь — Игротека файлы Epic не трогает.</p>
+  <ol><li>Слева в «Где игра» нажми <b>«＋ Подключить Epic Games»</b> (или ⚙ → «Игры и ПК» → «🎮 Epic Games»).</li>
+  <li>Подтверди — Игротека поищет игры (1–3 минуты). Вход в аккаунт и пароль <b>не нужны</b>: установленные игры, купленные и забранные бесплатно, часы и обложки берутся из лаунчера Epic на этом ПК.</li>
+  <li>Если есть игры, которые ты не запускал, Игротека спросит, добавить ли их как «Не начато». Можно отказаться.</li></ol>
+  <p>Нужен установленный Epic Games Launcher, в котором ты хоть раз открывал библиотеку. Если игра есть и в Steam — главной остаётся Steam. Отключить: «Игры с этого ПК» → снять галочку «Epic Games».</p>`],
+ ["other","💻 Другие игры", `<ul><li><b>Игры с этого ПК</b> (⚙ → «Игры и ПК»): галочками выбери, где искать — Steam, рабочий стол и папки «Games», Epic, GOG/Ubisoft/EA/Xbox и др.</li>
+  <li><b>+ Добавить игру</b> — вручную, для чего угодно (консоли, старые игры). Обложку можно скопировать в интернете и нажать Ctrl+V, или «🎨 Своя картинка».</li>
+  <li><b>RetroAchievements</b> (⚙ → «Игры и ПК») — достижения из эмуляторов (DuckStation, PCSX2, RetroArch и др.).</li>
+  <li><b>🧩 Дубли</b> — если одна игра записана дважды (Steam и Epic), объединит в одну, часы сложатся.</li></ul>`],
+ ["look","🎨 Оформление", `<p>Слева <b>🎨 Оформление</b> (и ⚙ → «Вид и звук»): Классика, 2026, Террария, Ретро PS1 и свой фон. Применяется сразу.</p>
+  <p>⚙ → «Вид и звук» → <b>«Что показывать»</b>: можно спрятать полосу «▶ Продолжить» и значки заряда. Там же — <b>🔊 Звуки</b>: звуки полки, кнопок и уведомлений от друзей.</p>`],
+ ["prog","🏆 Прогресс", `<ul><li><b>Итоги</b> — статистика по годам: пройдено, часы, любимый жанр; открытку «Итоги года» можно сохранить картинкой.</li>
+  <li><b>Паспорт</b> — уровень игрока и звание. Опыт — за прохождения (длинные игры дают больше), часы, достижения, платины и вызовы. Рейтинг среди друзей. Открыть — нажми на свой ник внизу слева.</li>
+  <li><b>Альбом</b> — коллекционная карточка за каждую пройденную игру. Редкость зависит от часов и достижений; за вызов и платину — особые рамки.</li>
+  <li><b>Награды</b> — достижения самой Игротеки. А при отметке «Пройдено» можно сделать <b>🏆 сертификат прохождения</b>.</li></ul>`],
+ ["friends","👥 Друзья", `<p>Сеть — по желанию, Игротека отлично работает и без неё.</p>
+  <ul><li>Внизу слева <b>«Войти в сеть»</b> — вход или регистрация: ник, почта и пароль.</li>
+  <li><b>Твой код</b> — там же, нажми, чтобы скопировать и отправить другу. Друга добавляют по коду или нику: «+ Добавить».</li>
+  <li><b>Полка друга</b> — его игры, статусы и часы; можно открыть карточку игры и добавить её себе в «Хочу пройти».</li>
+  <li><b>Чат</b>: реакции, «✓✓ прочитано», картинки (📎 или Ctrl+V), «🎮 Позвать поиграть». Сами появляются события: «прошёл игру», «принял вызов».</li>
+  <li><b>Заказать игру</b> — вызов другу: игра, условие и срок; за выполнение — опыт. <b>Посоветовать игру</b> — попадёт ему в «Хочу пройти».</li>
+  <li><b>✉ Написать разработчику</b> — баг, идея или вопрос, можно со скриншотом.</li></ul>`],
+ ["data","💾 Данные", `<ul><li>Резервная копия списка делается <b>при каждом запуске</b> (10 последних + по одной за день).</li>
+  <li>⚙ → «Данные» → <b>🕘 Вернуть прошлый список</b> — выбери копию по дате и числу игр.</li>
+  <li>Если из списка вдруг пропала большая часть игр, Игротека не сохранит это молча, а спросит.</li>
+  <li><b>Экспорт / импорт</b> — перенести список на другой ПК.</li>
+  <li>⚙ → «О программе» → <b>🐞 Журнал ошибок</b> — если что-то сломалось, скопируй и отправь разработчику.</li>
+  <li>Если Игротека зависла — «Перезапустить Игротеку.bat» в её папке.</li></ul>`],
+ ["dev","🔋 Устройства и звук", `<ul><li><b>Заряд</b> в шапке: клавиатура, мышь и наушники по Bluetooth (то же, что в «Параметры → Bluetooth»), геймпад DualSense — прямо из геймпада, по проводу — ⚡.</li>
+  <li>Устройства на USB-приёмнике 2.4G свой заряд Windows не сообщают — если есть режим Bluetooth, подключи по нему.</li>
+  <li>Ниже порога (20% или свой в ⚙ → «Вид и звук») — всплывёт напоминание.</li>
+  <li><b>🔊 Звуки</b> — выбрать или выключить звуки полки, кнопок и уведомлений.</li></ul>`],
+];
+function openGuide(sec){
+  let b = document.getElementById("guideBack");
+  if(!b){ b = document.createElement("div"); b.id = "guideBack"; b.className = "guide-back";
+    b.innerHTML = `<div class="guide"><div class="guide-h"><b>❓ Как пользоваться Игротекой</b><button class="btn primary" id="guideTour">▶ Показать тур</button><button class="btn" id="guideX">✕</button></div>
+      <div class="guide-b"><nav id="guideNav"></nav><div class="guide-c" id="guideC"></div></div></div>`;
+    document.body.appendChild(b);
+    const close = () => b.classList.remove("show");
+    b.addEventListener("mousedown", e => { if(e.target===b) close(); });
+    b.querySelector("#guideX").onclick = close;
+    b.querySelector("#guideTour").onclick = () => { close(); try{ if(typeof closeSet==="function") closeSet(); }catch(e){} const s=document.getElementById("setBack"); if(s) s.classList.remove("show"); ui.view="list"; render(); setTimeout(runTour, 150); };
+    b.querySelector("#guideNav").onclick = e => { const x = e.target.closest("[data-gs]"); if(x) show(x.dataset.gs); };
+    document.addEventListener("keydown", e => { if(e.key==="Escape" && b.classList.contains("show")){ e.stopImmediatePropagation(); close(); } }, true);
+  }
+  const show = id => { const s = GUIDE.find(x=>x[0]===id) || GUIDE[0];
+    b.querySelector("#guideNav").innerHTML = GUIDE.map(x=>`<div class="g ${x===s?"on":""}" data-gs="${x[0]}">${x[1]}</div>`).join("");
+    b.querySelector("#guideC").innerHTML = `<h3>${s[1]}</h3>` + s[2]; b.querySelector("#guideC").scrollTop = 0; };
+  show(sec); b.classList.add("show");
+}
+// v17.9: тем, кто уже пользовался, — один раз после обновления предложить тур
+async function maybeTour179(){
+  let seen = ""; try{ seen = localStorage.getItem("igroteka.tour179")||""; }catch(e){}
+  if(seen || !lib.games.length) return;
+  await new Promise(r=>setTimeout(r, 2500));
+  if(document.querySelector("#impBack.show, #askBack.show, #wizBack.show, #setBack.show")) return;   // занято — спросим в следующий раз
+  try{ localStorage.setItem("igroteka.tour179", "1"); }catch(e){}
+  const ok = await ask("👋 Игротека обновилась", `Многое переехало и добавилось: меню слева, ⚙ Настройки, 🎨 Оформление, Epic Games по желанию,
+    значки «откуда игра» на плитках…<br><br>Показать за минуту, где что теперь находится?<br><br>
+    <span class="hint">Полный справочник всегда тут: ⚙ → «О программе» → «❓ Как пользоваться».</span>`, "Показать", "Позже");
+  if(ok){ ui.view="list"; render(); setTimeout(runTour, 150); }
 }
 
 function choose(title, text, buttons){
@@ -2525,7 +2615,7 @@ $("#hlYes").onclick=async()=>{ let n=0; document.querySelectorAll("#hlList [data
 $("#pickSrc").onclick=e=>{ const b=e.target.closest("[data-src]"); if(!b) return; pickSrc=b.dataset.src; document.querySelectorAll("#pickSrc button").forEach(x=>x.classList.toggle("on",x===b)); picked=null; pickGame(); };
 $("#pickTime").onclick=e=>{ const b=e.target.closest("[data-tm]"); if(!b) return; pickTime=+b.dataset.tm; document.querySelectorAll("#pickTime button").forEach(x=>x.classList.toggle("on",x===b)); picked=null; pickGame(); };
 $("#scanBtn").onclick=()=>startScan(false);
-$("#helpBtn").onclick=()=>{ ui.view="list"; render(); runTour(); };
+$("#helpBtn").onclick=()=>{ try{ const st=document.getElementById("setBack"); if(st) st.classList.remove("show"); }catch(e){} openGuide(); };
 $("#keyBtn").onclick=()=>askKey(false);
 $("#raBtn").onclick=askRA;
 $("#pickExe").onclick=async()=>{ try{ const r=await api("/api/pick-file",{method:"POST"}); if(r && r.path){ $("#fLaunch").value=r.path; launchHint(editing); } }catch(e){ toast("Ошибка: "+e.message,true); } };
@@ -2701,7 +2791,7 @@ function boot(){
   bootBox(`<div><div style="font-size:34px">📚</div><b>Загрузка…</b><div style="color:var(--muted,#999);font-size:13px">Игротека открывает твой список</div></div>`);
   // пока окно открыто — сервер должен знать, что мы живы (иначе через минуту он выключается сам)
   if(SERVER && !bootPing) bootPing = setInterval(()=>{ fetch("/api/ping", {headers:{"X-Igroteka": TOKEN}}).catch(()=>{}); }, 20000);
-  loadAll().then(async()=>{ bootBox(null); renderProfile(); render(); setTimeout(()=>{ if(lib.games.some(g=>g.status==="wish")) loadCatalog(false).catch(()=>{}); }, 4000); if(wiz.after) await afterWizard(); else { await autoUnstarted(); openImport(true); } })
+  loadAll().then(async()=>{ bootBox(null); renderProfile(); render(); setTimeout(()=>{ if(lib.games.some(g=>g.status==="wish")) loadCatalog(false).catch(()=>{}); }, 4000); if(wiz.after){ try{ localStorage.setItem("igroteka.tour179","1"); }catch(e){} await afterWizard(); } else { await autoUnstarted(); openImport(true); maybeTour179(); } })
   .catch(e=>{ console.warn(e); if(e && e.message==="no-server") return;
     if(window.libReady){ bootBox(null); return; }   // список уже загружен — ошибка где-то дальше, экран не закрываем
     bootBox(`<div style="max-width:460px;padding:26px 30px;border:1px solid var(--line,#444);border-radius:14px;background:var(--panel,#1d2029)">
