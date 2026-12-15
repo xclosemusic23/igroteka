@@ -295,8 +295,8 @@ textarea{resize:vertical;min-height:110px}
 .prof-menu .pm-card div{padding:0;border-radius:0;cursor:inherit;display:block} .prof-menu .pm-card div:hover{background:none}
 .prof-menu .pm-card .pm-who{display:flex;flex-direction:column;gap:3px} .prof-menu .pm-card:hover{border-color:var(--accent)}
 .prof-menu .pm-card .pm-bar{height:6px;border-radius:4px;background:#ffffff1a;overflow:hidden;margin-top:4px}
-.prof{z-index:40} .prof-menu{z-index:40;color:var(--text)} body.skin-ps1 .prof-menu{color:#f0f0f0}
-.prof-menu .act{color:var(--accent)} .prof-menu .act.sm{color:var(--muted);font-size:12.5px}
+.prof{z-index:40} .prof .prof-menu{z-index:40;color:var(--text)} body.skin-ps1 .prof-menu{color:#f0f0f0} body.skin-terraria .prof-menu{background:#1a224e}
+.prof-menu .pm-it.act{color:var(--accent)} .prof-menu .pm-it.act.sm{color:var(--muted);font-size:12.5px}
 .prof-menu{position:absolute;right:0;top:44px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:290px;padding:6px;box-shadow:0 12px 30px #000c;display:none;z-index:5}
 .prof-menu.show{display:block}
 .prof-menu div{padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
@@ -881,6 +881,7 @@ async function persist(){
   // v17.7.1: защита от гонки при запуске — пока настоящий список не загружен, ничего не сохраняем
   // (раньше модуль карточек успевал сохранить стартовый список-пример поверх настоящего)
   if(!window.libReady || !store || !store.libs) return saving;
+  clearTimeout(persist._pr); persist._pr = setTimeout(()=>{ try{ renderProfile(); }catch(e){} }, 300);   // v17.9: уровень в карточке игрока
   if(lib.awards && !persist._in){ persist._in=true; try{ checkAwards(); } finally { persist._in=false; } }
   store.libs[cur]=lib; store.profiles=profiles; store.current=cur;
   const body = JSON.stringify(store);
@@ -1166,13 +1167,17 @@ async function loadProfileData(){
   window.libReady = true;   // v17.7.1: до этого момента в lib лежит стартовый список-пример — сохранять его нельзя
 }
 const DEFAULT_GENRES = (window.LIBRARY && window.LIBRARY.genres) || ["Экшн","Шутеры","РПГ","Гонки"];
+// адрес аватарки — только картинка data: или https без кавычек/скобок (иначе через style можно подсунуть чужой CSS)
+const cssUrl = u => /^(data:image\/[\w+.-]+;base64,[A-Za-z0-9+\/=]+|https:\/\/[^'"()\\\s]+)$/.test(String(u||"")) ? String(u) : "";
+const first = t => [...String(t||"?").trim()][0] || "?";
 // v17.9: «карточка игрока» сверху справа — аватар, ник, уровень, «в сети»; в меню — паспорт, друзья, сеть, профили списков
 function renderProfile(){
   const p = profiles.find(x=>x.id===cur) || profiles[0];
   const N = (window.NETP && NETP.state) ? NETP.state() : {online:false, nick:"", av:"", badge:0, on:[]};
   let pi = null; try{ if(window.passInfo && window.libReady) pi = passInfo(); }catch(e){}
   const name = N.online && N.nick ? N.nick : p.name;
-  const av = N.av ? `<i class="pav" style="background-image:url('${esc(N.av)}')"></i>` : `<i class="pav">${esc((name||"?").trim()[0]||"?").toUpperCase()}</i>`;
+  const myAv = cssUrl(N.av);
+  const av = myAv ? `<i class="pav" style="background-image:url('${myAv}')"></i>` : `<i class="pav">${esc(first(name).toUpperCase())}</i>`;
   $("#profBtn").innerHTML = `<span class="pav-w">${av}<b class="pdot ${N.online?"on":""}"></b></span><span class="pname">${esc(name)}</span>`
     + (pi ? `<span class="plvl">ур. ${pi.lvl}</span>` : "") + (N.badge ? `<span class="pbadge">${N.badge}</span>` : "");
   $("#profBtn").title = (N.online ? "В сети" : "Не в сети") + (profiles.length>1 ? " · список: "+p.name : "");
@@ -1183,7 +1188,7 @@ function renderProfile(){
     `<div class="pm-card" data-m="pass">${av.replace('class="pav"','class="pav big"')}<div class="pm-who"><b>${esc(name)}</b>${pi?`<small>${esc(pi.title)}</small>`:""}
        ${pi?`<div class="pm-bar"><i style="width:${pct}%"></i></div><small>${fmt(pi.xp)} / ${fmt(pi.to)} XP</small>`:""}</div>${pi?`<span class="plvl">ур. ${pi.lvl}</span>`:""}</div>`
     + `<div class="pm-it" data-m="pass">📇 Мой паспорт</div>`
-    + `<div class="pm-it" data-m="friends">👥 Друзья${N.online ? ` <span>· ${fr.length ? fr.length+" в сети" : "никого в сети"}</span>` : ` <span>· войди в сеть</span>`}${N.badge?`<em class="pbadge">${N.badge}</em>`:""}${fr.length?`<span class="pm-avs">${fr.slice(0,3).map(f=>`<i style="${f.av?`background-image:url('${esc(f.av)}')`:""}">${f.av?"":esc((f.nick||"?")[0].toUpperCase())}</i>`).join("")}</span>`:""}</div>`
+    + `<div class="pm-it" data-m="friends">👥 Друзья${N.online ? ` <span>· ${fr.length ? fr.length+" в сети" : "никого в сети"}</span>` : ` <span>· войди в сеть</span>`}${N.badge?`<em class="pbadge">${N.badge}</em>`:""}${fr.length?`<span class="pm-avs">${fr.slice(0,3).map(f=>{ const u = cssUrl(f.av); return `<i style="${u?`background-image:url('${u}')`:""}">${u?"":esc(first(f.nick).toUpperCase())}</i>`; }).join("")}</span>`:""}</div>`
     + `<div class="pm-it" data-m="net"><b class="pdot ${N.online?"on":""}"></b> В сети <span class="pm-sw ${N.online?"on":""}"><i></i></span></div>`
     + `<hr><div class="pm-cap">Профили списков</div>`
     + profiles.map(x=>`<div class="pm-it ${x.id===cur?"on":""}" data-p="${x.id}">${esc(x.name)}${x.id===cur?` <span class="pm-ok">✓</span>`:""}</div>`).join("")
@@ -2773,6 +2778,7 @@ $("#profBtn").onclick=e=>{ e.stopPropagation(); const m=$("#profMenu"); if(!m.cl
 $("#profMenu").onclick=e=>{ const d=e.target.closest("[data-p],[data-a],[data-m]"); if(!d) return; e.stopPropagation(); $("#profMenu").classList.remove("show");
   const N = window.NETP && NETP.state ? NETP.state() : null, m = d.dataset.m;
   if(m==="pass"){ if(window.openPassport) openPassport(); return; }
+  if((m==="friends" || m==="net") && N && N.busy){ toast("Подключаюсь к сети…"); return; }
   if(m==="friends"){ if(!N) return; return N.online ? NETP.openFriends() : NETP.goOnline(); }
   if(m==="net"){ if(!N) return; return N.online ? NETP.goOffline() : NETP.goOnline(); }
   if(m==="fb"){ if(!N) return; return N.online ? NETP.openFb() : (toast("Писать разработчику можно, когда ты в сети"), NETP.goOnline()); }

@@ -278,8 +278,8 @@ const NET = (() => {
     if(!box){ box = document.createElement("div"); box.id = "netPops"; box.className = "netpops"; document.body.appendChild(box); }
     box.classList.toggle("shift", $("#frBack").classList.contains("show"));
     const el = document.createElement("div"); el.className = "netpop";
-    const ic = o.av ? `<div class="ic" style="background-image:url('${E(o.av)}')"></div>` : `<div class="ic">${o.icon||"🎮"}</div>`;
-    el.innerHTML = ic + `<div style="flex:1;min-width:0">${html}</div>` + (o.cover ? `<div class="gc" style="background-image:url('${E(o.cover)}')"></div>` : "");
+    const ic = o.av ? `<div class="ic" style="background-image:url('${U(o.av)}')"></div>` : `<div class="ic">${o.icon||"🎮"}</div>`;
+    el.innerHTML = ic + `<div style="flex:1;min-width:0">${html}</div>` + (o.cover ? `<div class="gc" style="background-image:url('${U(o.cover)}')"></div>` : "");
     el.onclick = () => { el.remove(); o.go && o.go(); };
     box.appendChild(el); while(box.children.length > 4) box.firstChild.remove();
     try{ SND && SND.notify && SND.notify(!!o.msg); }catch(e){}   // v17.5: раньше звал несуществующий SND.land — уведомления были без звука
@@ -299,7 +299,7 @@ const NET = (() => {
       el.innerHTML = `<div class="nb" title="${rn ? "Нажми — и ты снова в сети, без пароля" : "Друзья, их полки, советы и вызовы. Необязательно."}"><span class="dot"></span>${rn ? `👥 Друзья <span style="font-size:12px">· офлайн — войти</span>` : "☁ Войти в сеть"}</div>` + fbRow(); return; }
     if(!myUser){ el.innerHTML = `<div class="nb"><span class="dot"></span>Подключаюсь…</div>`; return; }
     const n = badgeN(), on = [...friends.values()].filter(isOnline);
-    el.innerHTML = `<div class="nb" title="Друзья: полки, чат, вызовы">👥 Друзья<span style="font-size:12px">· ${on.length ? on.length+" в сети" : "никого в сети"}</span>${n?`<span class="badge">${n}</span>`:""}${on.length ? `<span class="nf-avs">${on.slice(0,3).map(f=>`<i title="${E(f.nick)}" style="${f.av?`background-image:url('${E(f.av)}')`:""}">${f.av?"":E((f.nick||"?")[0].toUpperCase())}</i>`).join("")}</span>` : ""}</div>`;
+    el.innerHTML = `<div class="nb" title="Друзья: полки, чат, вызовы">👥 Друзья<span style="font-size:12px">· ${on.length ? on.length+" в сети" : "никого в сети"}</span>${n?`<span class="badge">${n}</span>`:""}${on.length ? `<span class="nf-avs">${on.slice(0,3).map(f=>{ const u = (typeof cssUrl==="function") ? cssUrl(f.av) : ""; return `<i title="${E(f.nick)}" style="${u?`background-image:url('${u}')`:""}">${u?"":E(([...String(f.nick||"?")][0]||"?").toUpperCase())}</i>`; }).join("")}</span>` : ""}</div>`;
     el.insertAdjacentHTML("beforeend", fbRow());
   }
   const badgeN = () => reqIn.filter(r=>r.status==="pending").length + inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch" && x.status==="done").length + chatUnreadAll();
@@ -678,7 +678,9 @@ const NET = (() => {
   }
 
   /* ---------- аватарки ---------- */
-  function avStyle(av){ return av ? ` style="background-image:url('${E(av)}');background-position:center 20%"` : ""; }
+  // v17.9: адрес для url('…') в style — кавычки/обратную косую/переносы кодируем, чтобы чужая аватарка не могла дописать свой CSS
+  function U(u){ return E(String(u||"").replace(/['"\\\r\n]/g, c => "%"+c.charCodeAt(0).toString(16).toUpperCase().padStart(2,"0"))); }
+  function avStyle(av){ return av ? ` style="background-image:url('${U(av)}');background-position:center 20%"` : ""; }
   function avatar(f, big){
     const st = f.av ? avStyle(f.av) : "";
     return `<div class="av"${st}${big?` data-bigav="${E(f.uid)}" title="Открыть аватарку"`:""}>${f.av?"":E((f.nick||"?")[0].toUpperCase())}<i class="${isOnline(f)?"on":""}"></i></div>`;
@@ -702,7 +704,7 @@ const NET = (() => {
     const covers = lib.games.map(g=>({t:g.title, c:coverOf(g)})).filter(x=>x.c);
     return `<div class="avmenu"><b style="font-size:13px">Аватарка</b><div style="margin-top:6px">
       <button class="btn" id="avUp">📁 Своя картинка…</button>${myUser.av?`<button class="btn" id="avDel">Убрать</button>`:""}<button class="btn" id="nfRename">✎ Сменить ник</button><button class="btn" id="avNo">Готово</button></div>
-      ${covers.length ? `<div class="net-lbl" style="margin-top:8px">или обложка игры из твоего списка:</div><div class="avpick">${covers.map(x=>`<div data-avc="${E(x.c)}" title="${E(x.t)}" style="background-image:url('${E(x.c)}')"></div>`).join("")}</div>` : ""}</div>`;
+      ${covers.length ? `<div class="net-lbl" style="margin-top:8px">или обложка игры из твоего списка:</div><div class="avpick">${covers.map(x=>`<div data-avc="${E(x.c)}" title="${E(x.t)}" style="background-image:url('${U(x.c)}')"></div>`).join("")}</div>` : ""}</div>`;
   }
 
   /* ---------- боковая панель «Друзья» ---------- */
@@ -710,7 +712,7 @@ const NET = (() => {
   function openFriends(){ $("#frBack").classList.add("show"); document.body.classList.add("nfp-open"); renderFr(); relayout(); }
   function closePanel(){ $("#frBack").classList.remove("show"); document.body.classList.remove("nfp-open"); view.form = null; view.avmenu = false; view.chat = null; relayout(); }
   function lastSeenText(f){
-    if(isOnline(f)) return f.status.playing ? `<small class="pl">▶ ${f.status.pc?`<span class="plg" style="background-image:url('${E(f.status.pc)}')"></span>`:""}играет в ${E(f.status.playing)}</small>` : `<small style="color:var(--done)">в сети</small>`;
+    if(isOnline(f)) return f.status.playing ? `<small class="pl">▶ ${f.status.pc?`<span class="plg" style="background-image:url('${U(f.status.pc)}')"></span>`:""}играет в ${E(f.status.playing)}</small>` : `<small style="color:var(--done)">в сети</small>`;
     if(!f.status || !f.status.lastSeen) return `<small>не в сети</small>`;
     const m = Math.round((Date.now()-f.status.lastSeen.toMillis())/60000);
     const t = m < 60 ? `${m} мин` : m < 1440 ? `${Math.round(m/60)} ч` : `${Math.round(m/1440)} дн`;
@@ -769,9 +771,9 @@ const NET = (() => {
   function coverBg(g){
     const h = hue(g.t||"?"), grad = `linear-gradient(160deg,hsl(${h} 45% 30%),hsl(${(h+40)%360} 50% 12%))`;
     if(!g.c) return `background:${grad}`;
-    const u = String(g.c).replace(/'/g,"%27"), layers = [`url('${E(u)}')`];
+    const u = String(g.c).replace(/'/g,"%27"), layers = [`url('${U(u)}')`];
     const m = u.match(/^(https:\/\/[^ ]*?\/apps\/\d+\/)library_600x900(_2x)?\.jpg$/);
-    if(m){ if(m[2]) layers.push(`url('${E(m[1])}library_600x900.jpg')`); layers.push(`url('${E(m[1])}header.jpg')`); }
+    if(m){ if(m[2]) layers.push(`url('${U(m[1])}library_600x900.jpg')`); layers.push(`url('${U(m[1])}header.jpg')`); }
     return `background-image:${layers.join(",")},${grad};background-size:cover;background-position:center`;
   }
   function fSpine(g, i){
