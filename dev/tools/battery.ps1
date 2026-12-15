@@ -16,8 +16,22 @@ try {
       if (-not $d) { continue }
       $name = ([string]$d.FriendlyName).Trim()
       if (-not $name) { continue }
-      $list += [pscustomobject]@{ id = [string]$d.InstanceId; name = $name; pct = [int]$pr.Data; ok = ("$($d.Status)" -eq 'OK') }
+      # адрес Bluetooth — один у всех записей одного устройства (наушники = «наушники» + «Hands-Free» + …)
+      $mac = ''; if ([string]$d.InstanceId -match '(?:DEV_|&0&)([0-9A-Fa-f]{12})(?:\\|_|$)') { $mac = $Matches[1].ToUpper() }
+      $list += [pscustomobject]@{ id = [string]$d.InstanceId; name = $name; pct = [int]$pr.Data; ok = ("$($d.Status)" -eq 'OK'); mac = $mac }
     }
+  }
+} catch {}
+# ---------- диагностика «подключено или нет» (v17.9.1, только если есть data\battery-diag.flag) ----------
+try {
+  if (Test-Path (Join-Path $root 'data\battery-diag.flag')) {
+    $diag = @()
+    foreach ($d in @(Get-PnpDevice | Where-Object { $_.InstanceId -like 'BTHLE\DEV_*' -or $_.InstanceId -like 'BTHENUM\*' -or $_.InstanceId -like 'BTHLEDevice\*' -or $_.InstanceId -like 'HID\{00001124*' -or $_.InstanceId -like 'HID\{00001812*' })) {
+      $pp = @(Get-PnpDeviceProperty -InstanceId $d.InstanceId -ErrorAction SilentlyContinue | Where-Object { $_.Data -ne $null -and "$($_.Type)" -ne 'Empty' -and "$($_.KeyName)" -match '(?i)status|problem|present|connect|battery|container|last|reported|{83DA6326|{2BD67D8B|{104EA319|{4340A6C5|{A35996AB|{540B947E|{78C34FC8' })
+      $diag += [pscustomobject]@{ id = [string]$d.InstanceId; name = [string]$d.FriendlyName; status = [string]$d.Status; present = [bool]$d.Present;
+        props = @($pp | ForEach-Object { [pscustomobject]@{ k = [string]$_.KeyName; t = [string]$_.Type; v = ([string]($_.Data -join ',')).Substring(0, [Math]::Min(120, ([string]($_.Data -join ',')).Length)) } }) }
+    }
+    [IO.File]::WriteAllText((Join-Path $root 'data\battery-diag.json'), (ConvertTo-Json -InputObject @{ at = (Get-Date).ToString('o'); devices = $diag } -Depth 6), (New-Object Text.UTF8Encoding($false)))
   }
 } catch {}
 # ---------- DualSense / DualSense Edge: заряд прямо из сигнала геймпада (Windows его не отдаёт) ----------
@@ -96,7 +110,11 @@ public static class IgroHid {
 } catch { $dsInfo += [pscustomobject]@{ id = '(ошибка)'; r = "$($_.Exception.Message)" } }
 # одно устройство может быть записано дважды (BTHLE и BTHENUM) — оставляем по имени
 $seen = @{}; $res = @()
-foreach ($x in ($list | Sort-Object -Property @{Expression='ok';Descending=$true})) { if (-not $seen.ContainsKey($x.name)) { $seen[$x.name] = 1; $res += $x } }
+foreach ($x in ($list | Sort-Object -Property @{Expression='ok';Descending=$true})) {
+  $k = if ($x.mac) { 'mac:' + $x.mac } else { 'name:' + $x.name }
+  if ($seen.ContainsKey($k) -or $seen.ContainsKey('name:' + $x.name)) { continue }
+  $seen[$k] = 1; $seen['name:' + $x.name] = 1; $res += $x
+}
 $json = ConvertTo-Json -InputObject @{ at = (Get-Date).ToString('o'); devices = @($res); ds = @($dsInfo) } -Depth 5 -Compress
 $tmp = $out + '.tmp'
 [IO.File]::WriteAllText($tmp, $json, (New-Object Text.UTF8Encoding($false)))

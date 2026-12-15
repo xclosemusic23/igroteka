@@ -128,7 +128,7 @@ body.no-bat .bat-row{display:none}
     br.innerHTML = `🔋 Предупреждать, когда заряд ниже <select id="batLowSel">${[10,15,20,25,30,40,50].map(v=>`<option value="${v}">${v}%</option>`).join("")}</select>`;
     br.addEventListener("click", e => e.stopPropagation());
     const bn = document.createElement("div"); bn.className = "set-note";
-    bn.textContent = "Заряд берётся из Windows — тот же, что в «Параметры → Bluetooth и устройства». DualSense — прямо из геймпада (шагами по 10%). Клавиатуры и мыши на USB-приёмнике (2.4G) свой заряд Windows не сообщают.";
+    bn.textContent = "Заряд берётся из Windows — тот же, что в «Параметры → Bluetooth и устройства». Показываются только устройства, которые сейчас на связи. DualSense — прямо из геймпада (шагами по 10%). Проводные мыши и клавиатуры, а также устройства на USB-приёмнике 2.4G свой заряд не сообщают — их значка не будет.";
     lookP.appendChild(bt); lookP.appendChild(br); lookP.appendChild(bn);
     const bcb = bt.querySelector("input"); bcb.checked = BAT.shown();
     bcb.onchange = () => { try{ localStorage.setItem("igroteka.batShow", bcb.checked ? "" : "0"); }catch(e){} BAT.apply(); try{ SND.press(); }catch(e){} };
@@ -221,7 +221,8 @@ body.no-bat .bat-row{display:none}
     row(){ let r = g$("batRow"); if(r) return r; const first = g$("hdrNews") || g$("setBtn") || document.querySelector("header .prof"); if(!first) return null;
       r = document.createElement("div"); r.className = "bat-row"; r.id = "batRow"; first.parentNode.insertBefore(r, first); return r; },
     draw(){ const r = this.row(); if(!r) return; const low = this.low();
-      r.innerHTML = this.devs.map(d => { const p = Math.max(0, Math.min(100, d.pct|0)); const cls = p<=low ? "low" : (p<=40 ? "mid" : "");
+      // v17.9.1: не подключённые сейчас устройства не показываем (Windows помнит их последний заряд — это путало)
+      r.innerHTML = this.devs.filter(d => d.ok !== false).map(d => { const p = Math.max(0, Math.min(100, d.pct|0)); const cls = p<=low ? "low" : (p<=40 ? "mid" : "");
         return `<span class="bat-ic ${cls}${d.ok===false?" off":""}" title="${esc(d.name)} — ${d.approx&&p<100?"около ":""}${p}%${d.chg?" (заряжается)":""}${d.wired?" · по проводу":""}${d.ok===false?" (сейчас не подключено — последнее известное значение)":""}">${this.icon(d.name)}<span class="bar"><i style="width:${Math.round(p*0.13)}px"></i></span>${d.chg?"⚡":""}${d.approx&&p<100?"~":""}${p}%</span>`; }).join(""); },
     async poll(){ if(!this.shown()) return; let r; try{ r = await api("/api/battery"); }catch(e){ return; }
       if(!r || !Array.isArray(r.devices)) return;

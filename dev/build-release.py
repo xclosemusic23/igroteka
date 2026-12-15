@@ -20,3 +20,10 @@ t=out.replace('  return {init, openLogin, openFriends};','''  window.__T = {frie
     setMe:(u,m)=>{me=u;myUser=m;seen=new Set();seen.ready=true;}, setF:x=>{F=x;}, setBox:(a,b)=>{inbox=a;outbox=b;}, foot, fbListen, openFb, closeFb, getFb:()=>fbList};
   return {init, openLogin, openFriends};''').replace('const TOKEN = "__IGROTEKA_TOKEN__";','const TOKEN = "test";')
 open('/tmp/t/index.html','w',encoding='utf-8').write(t)
+
+# v17.9.1: серверный файл для выпуска — без тестовых кусков (живые обложки и т.п.), помеченных # >>> TEST-AURORA … # <<< TEST-AURORA
+import re as _re
+_srv = open(d+'server.ps1', encoding='utf-8-sig').read()
+_srv = _re.sub(r'[ \t]*# >>> TEST-AURORA.*?# <<< TEST-AURORA[^\n]*\n', '', _srv, flags=_re.S)
+open('/tmp/rel/server.ps1', 'w', encoding='utf-8-sig').write(_srv)
+print('server.ps1 для выпуска → /tmp/rel/server.ps1 (без TEST-AURORA)')

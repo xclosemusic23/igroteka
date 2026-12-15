@@ -499,6 +499,7 @@ function Handle($req) {
         $res = $dlg.ShowDialog($owner); $owner.Dispose()
         if ($res -eq 'OK') { SendJson $st @{ path = $dlg.SelectedPath } } else { SendJson $st @{ path = $null } }; return
       }
+      # >>> TEST-AURORA (живые обложки SteamGridDB — только тест у Ильи, в выпуск не идёт: вырезает dev/build-release.py)
       '/api/sgdb-key' {
         # v18-тест: ключ SteamGridDB (живые обложки) — хранится только тут, в data\sgdb-key.txt (по http не отдаётся)
         $kf = Join-Path $data 'sgdb-key.txt'
@@ -543,6 +544,7 @@ function Handle($req) {
           SendText $st '502 Bad Gateway' ("SteamGridDB: " + $_.Exception.Message); return
         }
       }
+      # <<< TEST-AURORA
       '/api/img' {
         $u = [string]$req.query['url']
         if ($u -notmatch '^https://([a-z0-9.-]+\.)?(steamstatic\.com|akamaihd\.net|epicgames\.com|retroachievements\.org)/') { SendText $st '403 Forbidden' 'нет'; return }

@@ -282,7 +282,7 @@ const NET = (() => {
     el.innerHTML = ic + `<div style="flex:1;min-width:0">${html}</div>` + (o.cover ? `<div class="gc" style="background-image:url('${U(o.cover)}')"></div>` : "");
     el.onclick = () => { el.remove(); o.go && o.go(); };
     box.appendChild(el); while(box.children.length > 4) box.firstChild.remove();
-    try{ SND && SND.notify && SND.notify(!!o.msg); }catch(e){}   // v17.5: раньше звал несуществующий SND.land — уведомления были без звука
+    if(!o.silent) try{ SND && SND.notify && SND.notify(!!o.msg); }catch(e){}   // v17.9.1: статусы друзей («в сети», «запустил») — без звука   // v17.5: раньше звал несуществующий SND.land — уведомления были без звука
     setTimeout(() => { el.classList.add("out"); setTimeout(()=>el.remove(), 320); }, o.ms || 7000);
   }
   const friendAv = uid => { const f = friends.get(uid); return f && f.av || ""; };
@@ -457,13 +457,15 @@ const NET = (() => {
       refresh();
     }, onErr));
   }
+  const onlinePopAt = {};
   function watchFriend(f){
     const u1 = F.onSnapshot(d("users", f.uid), s => { if(s.exists()){ const x = s.data(); f.nick = x.nick; f.code = x.code; f.av = x.av||""; refresh(); } }, ()=>{});
     const u2 = F.onSnapshot(d("status", f.uid), s => {
       const was = isOnline(f), prev = f.status || {}; f.status = s.exists() ? s.data() : null; const st = f.status || {};
       if(seen && seen.ready){
-        if(st.playing && st.playing !== prev.playing && isOnline(f)) pop(`<b>${E(f.nick)}</b> запустил<br>${E(st.playing)}`, {av: f.av, cover: st.pc, go: () => showFriend(f.uid)});
-        else if(!was && isOnline(f)) pop(`<b>${E(f.nick)}</b> в сети`, {av: f.av, icon: "🟢", go: () => showFriend(f.uid)});
+        if(st.playing && st.playing !== prev.playing && isOnline(f)) pop(`<b>${E(f.nick)}</b> запустил<br>${E(st.playing)}`, {av: f.av, cover: st.pc, go: () => showFriend(f.uid), silent: true});
+        else if(!was && isOnline(f) && Date.now() - (onlinePopAt[f.uid]||0) > 30*60*1000){ onlinePopAt[f.uid] = Date.now();   // «в сети» — не чаще раза в 30 минут
+          pop(`<b>${E(f.nick)}</b> в сети`, {av: f.av, icon: "🟢", go: () => showFriend(f.uid), silent: true}); }
         if(st.lastDone && st.lastDone.at && (!prev.lastDone || prev.lastDone.at !== st.lastDone.at)) pop(`🏆 <b>${E(f.nick)}</b> прошёл<br>${E(st.lastDone.t)}`, {av: f.av, cover: st.lastDone.c, go: () => showFriend(f.uid), ms: 9000});
       }
       refresh(); }, ()=>{});
