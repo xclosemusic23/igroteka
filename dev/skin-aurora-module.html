@@ -83,6 +83,14 @@ body.skin-aurora.nfp-open .app{padding-right:380px}
 .sk-mini.aurora .h,.sk-mini.aurora .s{background:rgba(255,255,255,.06);position:relative}
 .sk-mini.aurora .m span{background:rgba(255,255,255,.08);border:1px solid rgba(200,240,255,.25);border-radius:4px;position:relative}
 .sk-mini.aurora .m span:nth-child(2){box-shadow:0 0 8px rgba(94,242,194,.8);border-color:#5ef2c2}
+body.skin-aurora .poster .anim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;border-radius:10px;opacity:0;transition:opacity .35s;pointer-events:none}
+body.skin-aurora .poster .anim.on{opacity:1}
+/* когда обложка ожила — подробности прячем, остаётся название сверху и «▶ Играть» снизу, чтобы видеть анимацию */
+body.skin-aurora .card.anim-on .hover{z-index:3;background:linear-gradient(180deg,rgba(8,20,32,.75) 0,transparent 26%,transparent 62%,rgba(8,20,32,.9) 100%);backdrop-filter:none}
+body.skin-aurora .card.anim-on .hover > :not(.t):not(.playrow){display:none}
+body.skin-aurora .card.has-anim .poster::before{content:"✦ живая";position:absolute;left:8px;bottom:8px;z-index:5;font-size:10px;font-weight:700;letter-spacing:.5px;
+  padding:2px 7px;border-radius:9px;background:rgba(8,22,34,.75);border:1px solid rgba(94,242,194,.5);color:#bfffe9;transition:opacity .3s}
+body.skin-aurora .card.has-anim:hover .poster::before{opacity:0}
 </style>
 <canvas id="auroraSky"></canvas>
 <script>
@@ -146,5 +154,47 @@ body.skin-aurora.nfp-open .app{padding-right:380px}
   document.addEventListener("visibilitychange", start);
   new MutationObserver(() => { if(on()){ resize(); start(); } }).observe(document.body, {attributes:true, attributeFilter:["class"]});
   window.AURORA = {start};
+})();
+</script>
+
+<script>
+"use strict";
+/* Живые обложки (SteamGridDB) — пока только в «Северном сиянии»: наведи на плитку — обложка оживает. Файл качается один раз в data\animcovers. */
+(() => {
+  const on = () => document.body.classList.contains("skin-aurora");
+  const memo = new Map();   // id игры → Promise({file}|{none}|{nokey})
+  let keyWarned = false;
+  function info(g){
+    if(!memo.has(g.id)){
+      const a = (typeof appidOf==="function") ? appidOf(g) : 0;
+      const q = a ? "appid="+a : "name="+encodeURIComponent(g.title);
+      memo.set(g.id, api("/api/sgdb?"+q).catch(()=>({none:true})));
+    }
+    return memo.get(g.id);
+  }
+  function el(file){
+    const v = /\.webm$/i.test(file);
+    const e = document.createElement(v ? "video" : "img"); e.className = "anim"; e.src = file;
+    if(v){ e.muted = true; e.loop = true; e.playsInline = true; e.preload = "auto"; }
+    return e;
+  }
+  document.addEventListener("mouseover", async ev => {
+    if(!on()) return;
+    const card = ev.target.closest && ev.target.closest("#content .card[data-id]"); if(!card || card.contains(ev.relatedTarget)) return;
+    const g = lib.games.find(x=>x.id===card.dataset.id); if(!g) return;
+    const r = await info(g);
+    if(r && r.nokey){ if(!keyWarned){ keyWarned = true; toast("Живые обложки: нужен ключ SteamGridDB"); } return; }
+    if(r && r.badkey){ if(!keyWarned){ keyWarned = true; toast("SteamGridDB не принял ключ — проверь его", true); } return; }
+    if(!r || !r.file || !card.matches(":hover")) return;
+    card.classList.add("has-anim");
+    const p = card.querySelector(".poster"); if(!p) return;
+    let a = p.querySelector(".anim"); if(!a){ a = el(r.file); p.appendChild(a); }
+    a.classList.add("on"); card.classList.add("anim-on"); if(a.play) a.play().catch(()=>{});
+  });
+  document.addEventListener("mouseout", ev => {
+    const card = ev.target.closest && ev.target.closest("#content .card[data-id]"); if(!card || card.contains(ev.relatedTarget)) return;
+    card.classList.remove("anim-on"); const a = card.querySelector(".poster .anim"); if(a){ a.classList.remove("on"); if(a.pause) setTimeout(()=>{ if(!a.classList.contains("on")) a.pause(); }, 400); }
+  });
+  window.ANIMCOV = {info, memo};
 })();
 </script>

@@ -499,6 +499,50 @@ function Handle($req) {
         $res = $dlg.ShowDialog($owner); $owner.Dispose()
         if ($res -eq 'OK') { SendJson $st @{ path = $dlg.SelectedPath } } else { SendJson $st @{ path = $null } }; return
       }
+      '/api/sgdb-key' {
+        # v18-тест: ключ SteamGridDB (живые обложки) — хранится только тут, в data\sgdb-key.txt (по http не отдаётся)
+        $kf = Join-Path $data 'sgdb-key.txt'
+        if ($m -eq 'GET') { SendJson $st @{ has = [bool](Test-Path $kf) }; return }
+        $j = ConvertFrom-Json ($utf8.GetString($req.body)); $k = ([string]$j.key).Trim()
+        if ($k -and $k -notmatch '^[A-Za-z0-9]{16,64}$') { SendText $st '400 Bad Request' 'ключ не похож на ключ SteamGridDB'; return }
+        if ($k) { [IO.File]::WriteAllText($kf, $k) } elseif (Test-Path $kf) { Remove-Item $kf -Force }
+        SendJson $st @{ ok = $true }; return
+      }
+      '/api/sgdb' {
+        # живая (анимированная) обложка с SteamGridDB: ищем по Steam-номеру или названию, качаем один раз в data\animcovers
+        $kf = Join-Path $data 'sgdb-key.txt'
+        if (-not (Test-Path $kf)) { SendJson $st @{ nokey = $true }; return }
+        $key = ([IO.File]::ReadAllText($kf)).Trim()
+        $appid = [string]$req.query['appid']; $name = [string]$req.query['name']
+        if ($appid -notmatch '^\d{1,9}$') { $appid = '' }
+        if (-not $appid -and -not $name) { SendText $st '400 Bad Request' 'нет игры'; return }
+        $ad = Join-Path $data 'animcovers'; New-Item -ItemType Directory -Force -Path $ad | Out-Null
+        $id = if ($appid) { "s$appid" } else { 'n' + ([BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($utf8.GetBytes($name.ToLower()))) -replace '-','').Substring(0,16) }
+        $have = Get-ChildItem -LiteralPath $ad -Filter "$id.*" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($have) { if ($have.Extension -eq '.none') { SendJson $st @{ none = $true }; return }; SendJson $st @{ file = "data/animcovers/$($have.Name)" }; return }
+        $hdr = @{ Authorization = "Bearer $key" }; $api = 'https://www.steamgriddb.com/api/v2'
+        try {
+          if ($appid) { $gu = "$api/grids/steam/$($appid)?types=animated&dimensions=600x900,342x482,660x930" }
+          else {
+            $sr = Invoke-RestMethod -Uri ("$api/search/autocomplete/" + [Uri]::EscapeDataString($name)) -Headers $hdr -TimeoutSec 15 -UseBasicParsing
+            $gid = @($sr.data)[0].id; if (-not $gid) { [IO.File]::WriteAllText((Join-Path $ad "$id.none"), ''); SendJson $st @{ none = $true }; return }
+            $gu = "$api/grids/game/$($gid)?types=animated&dimensions=600x900,342x482,660x930"
+          }
+          $gr = Invoke-RestMethod -Uri $gu -Headers $hdr -TimeoutSec 15 -UseBasicParsing
+          $it = @($gr.data | Where-Object { $_.url -and -not $_.nsfw -and -not $_.humor } | Sort-Object -Property score -Descending)[0]
+          if (-not $it) { [IO.File]::WriteAllText((Join-Path $ad "$id.none"), ''); SendJson $st @{ none = $true }; return }
+          $ext = switch -regex ([string]$it.mime) { 'webm' { 'webm' } 'png' { 'png' } default { 'webp' } }
+          if ([string]$it.url -notmatch '^https://[a-z0-9.-]*steamgriddb\.com/') { SendJson $st @{ none = $true }; return }
+          $tmp = Join-Path $ad "$id.$ext.tmp"
+          Invoke-WebRequest -Uri ([string]$it.url) -OutFile $tmp -TimeoutSec 60 -UseBasicParsing
+          Move-Item -LiteralPath $tmp (Join-Path $ad "$id.$ext") -Force
+          Log "sgdb: $id -> $ext"
+          SendJson $st @{ file = "data/animcovers/$id.$ext" }; return
+        } catch {
+          if ("$_" -match '401|403') { SendJson $st @{ badkey = $true }; return }
+          SendText $st '502 Bad Gateway' ("SteamGridDB: " + $_.Exception.Message); return
+        }
+      }
       '/api/img' {
         $u = [string]$req.query['url']
         if ($u -notmatch '^https://([a-z0-9.-]+\.)?(steamstatic\.com|akamaihd\.net|epicgames\.com|retroachievements\.org)/') { SendText $st '403 Forbidden' 'нет'; return }
@@ -547,7 +591,7 @@ function Handle($req) {
   $full = [IO.Path]::GetFullPath((Join-Path $root ($rel -replace '/', '\')))
   if (-not $full.StartsWith($root.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $full -PathType Leaf)) { SendText $st '404 Not Found' 'не найдено'; return }
   $rel = $full.Substring($root.TrimEnd('\').Length + 1).Replace('\', '/')
-  if ($rel -match '(?i)^(tools/|data/savebackups|data/(igroteka\.json|prefs\.json|pc-games\.js|playtime\.json|battery\.json|backups/|server\.log|errors(-old)?\.log|.*\.tmp$))') { SendText $st '403 Forbidden' 'нет доступа'; return }
+  if ($rel -match '(?i)^(tools/|data/savebackups|data/(igroteka\.json|prefs\.json|pc-games\.js|playtime\.json|battery\.json|sgdb-key\.txt|backups/|server\.log|errors(-old)?\.log|.*\.tmp$))') { SendText $st '403 Forbidden' 'нет доступа'; return }
   $ext = [IO.Path]::GetExtension($full).ToLower()
   $ct = $types[$ext]; if (-not $ct) { $ct = 'application/octet-stream' }
   if ($rel -eq 'index.html' -or $rel -eq 'prefs-export.html') {
