@@ -158,6 +158,7 @@ input[type=date]{color-scheme:dark}
 .playrow .play{margin-top:0}
 .store-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;background:#ffffff14;border:1px solid #ffffff24;color:#e8e8ee;white-space:nowrap}
 .store-ic,.poster img.store-ic{width:14px;height:14px;display:inline-block;vertical-align:-2px;border-radius:3px;object-fit:contain;position:static}
+#srcList .srcl{font-style:normal;display:inline-flex;align-items:center;gap:6px}
 .store-dot .store-ic,.poster .store-dot img.store-ic{display:block}
 body.skin-ps1 .poster img.store-ic{position:static;left:auto;top:auto;width:14px;height:14px;z-index:auto}
 .store-dot{position:absolute;bottom:7px;right:7px;z-index:2;font-size:12px;line-height:1;padding:4px 5px;border-radius:9px;background:#000b;pointer-events:auto}
@@ -1336,7 +1337,7 @@ function render(){
   if(ui.view==="awards"){ $("#toolbar").style.display="none"; renderAwards(); saveUi(); return; }
   if(ui.view==="stats"){ renderStats(); saveUi(); return; }
   _inst = installedSet(); _owned = ownedSet(_inst);
-  $("#srcList").innerHTML = `<div class="g ${!ui.src?"on":""}" data-src="">Все <span>${lib.games.length}</span></div>` + Object.entries(SRC).filter(([k])=>k!=="epic" || srcCfg().epic).map(([k,[l,f]])=>`<div class="g ${ui.src===k?"on":""}" data-src="${k}">${l} <span>${lib.games.filter(f).length}</span></div>`).join("")
+  $("#srcList").innerHTML = `<div class="g ${!ui.src?"on":""}" data-src="">Все <span>${lib.games.length}</span></div>` + Object.entries(SRC).filter(([k])=>k!=="epic" || srcCfg().epic).map(([k,[l,f]])=>`<div class="g ${ui.src===k?"on":""}" data-src="${k}">${SRC_IC[k] ? `<i class="srcl">${storeIc(SRC_IC[k])} ${l.replace(/^\S+\s/,"")}</i>` : l} <span>${lib.games.filter(f).length}</span></div>`).join("")
     + (SERVER && !srcCfg().epic ? `<div class="g epic-add" id="epicAdd" title="Подтянуть игры из Epic Games: установленные, купленные и забранные бесплатно">＋ Подключить Epic Games</div>` : "");
   const sers = allSeries();
   if(ui.series && !sers.some(x=>x.toLowerCase()===ui.series.toLowerCase())) ui.series="";
@@ -2032,6 +2033,8 @@ function storeOf(g){
   return null;
 }
 // значок магазина берётся с его сайта (как на вкладке браузера); нет интернета — прежний значок-эмодзи
+// значки магазинов в «Где игра» слева
+const SRC_IC = {steam:["steam","🟦","Steam","https://store.steampowered.com/favicon.ico"], epic:["epic","🎮","Epic Games","https://store.epicgames.com/favicon.ico"]};
 // порядок: значок из лаунчера на этом ПК (data/storeicons, готовит поиск игр) → значок с сайта магазина → эмодзи
 const storeIc = so => so[3] ? `<img class="store-ic" src="data/storeicons/${so[0]}.png" data-web="${so[3]}" alt="" onerror="if(this.dataset.web){ this.src=this.dataset.web; this.dataset.web=''; } else this.replaceWith(document.createTextNode('${so[1]}'))">` : so[1];
 function srcLabel(g){ const k=String(g.pcKey||""); return k.startsWith("steam:")||appidOf(g) ? "Steam" : k.startsWith("epic:") ? "Epic" : k.startsWith("gog:") ? "GOG" : g.launch ? "ПК" : "вручную"; }
