@@ -1796,7 +1796,7 @@ function syncStats(){
   if(!PC || !PC.scanned || lib.statsScanned===PC.scanned) return linked; PC.stats = PC.stats||{};
   for(const p of (PC.games||[])) if(p.ra){ const g = lib.games.find(g=>g.raId===p.ra || (!g.raId && norm(g.title)===norm(p.name))); if(g) g.raId = p.ra; }
   for(const p of (PC.games||[])) if(p.statKey){ const g = lib.games.find(g=>g.statKey===p.statKey || (!g.statKey && norm(g.title).startsWith(norm(p.name)))); if(g){ g.statKey=p.statKey; if(p.launch && !g.launch) g.launch=p.launch; } }
-  for(const g of lib.games){ const st = PC.stats[g.statKey || (g.raId ? "ra:"+g.raId : String(g.pcKey||"").startsWith("epic:") ? g.pcKey : appidOf(g))]; if(st) applyStat(g, st); }
+  for(const g of lib.games){ const st = PC.stats[g.statKey || (g.raId ? "ra:"+g.raId : (String(g.pcKey||"").startsWith("epic:") ? (srcCfg().epic ? g.pcKey : "") : appidOf(g)))]; if(st) applyStat(g, st); }
   for(const g of lib.games) if(g.status==="unstarted" && (g.hours||0)>0){ g.status="playing"; if(!g.started) g.started=today(); }
   lib.statsScanned = PC.scanned; return true;
 }
@@ -1890,7 +1890,7 @@ async function autoUnstarted(){
 }
 // v17.9: обложки Epic для игр, добавленных раньше без картинки
 function epicCovers(){
-  if(!PC || !PC.games) return false; let ch = false;
+  if(!PC || !PC.games || !srcCfg().epic) return false; let ch = false;
   for(const p of PC.games){ if(srcOf(p)!=="epic" || !p.coverUrl) continue;
     for(const g of lib.games) if(g.pcKey===p.key && !g.coverFile && !g.coverUrl && !g.steam && !appidOf(g)){ g.coverUrl = p.coverUrl; ch = true; } }
   return ch;
@@ -1906,7 +1906,9 @@ async function epicConnect(){
       Отключить: «Игры с этого ПК» → галочка «Epic Games».`, "Подключить", "Отмена")) return;
     c.epic = true; try{ localStorage.setItem("igroteka.stores", JSON.stringify(c)); }catch(e){}
   }
-  lib.epicNo = false; render(); startScan(true);
+  lib.epicNo = false; render();
+  await new Promise(r=>setTimeout(r, 900));   // настройки успевают записаться в prefs.json — поиск читает оттуда, подключён ли Epic
+  startScan(true);
 }
 /* ---------- дубли в списке (v16.2): одна игра из разных магазинов ---------- */
 function dupGroups(){
@@ -2617,7 +2619,8 @@ $("#impNo").onclick=async()=>{ $("#impBack").classList.remove("show"); await mar
 $("#impYes").onclick=doImport;
 $("#impSrc").onchange=async e=>{ const k=e.target.dataset.src; if(!k) return; const c=srcCfg(); c[k]=e.target.checked;
   try{ localStorage.setItem("igroteka.stores", JSON.stringify(c)); }catch(err){}
-  if((k==="steam" && c.steam) || (k==="epic" && c.epic)){ if(k==="epic") lib.epicNo = false; await autoUnstarted(); }
+  if(k==="epic" && c.epic){ openImport(false); return epicConnect(); }
+  if(k==="steam" && c.steam) await autoUnstarted();
   openImport(false); };
 $("#dupBtn").onclick=openDups;
 $("#importBtn").onclick=()=>$("#importFile").click();

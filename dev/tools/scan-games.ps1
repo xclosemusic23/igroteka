@@ -180,9 +180,13 @@ function G($d, $k) {   # безопасно взять поле словаря (
   try { if ($d.ContainsKey($k)) { return $d[$k] } ; return $null } catch { try { return $d[$k] } catch { return $null } }
 }
 $eg = @{}; $egInst = @{}; $egTime = @{}; $cat = @{}
+# v17.9: Epic — ТОЛЬКО если игрок сам подключил (⚙ → «🎮 Epic Games» / галочка в «Игры с этого ПК»); иначе файлы Epic не читаем вообще
+$epicOn = $false
+try { $pr = Get-Content (Join-Path $root 'data\prefs.json') -Raw -Encoding UTF8 | ConvertFrom-Json; $sc = [string]$pr.'igroteka.stores'; if ($sc) { $epicOn = [bool]($sc | ConvertFrom-Json).epic } } catch {}
+if (-not $epicOn) { Write-Host '  Epic Games: не подключён — пропускаю' }
 # установленные — старый лаунчер (манифесты в ProgramData)
 $epicMan = Join-Path $env:ProgramData 'Epic\EpicGamesLauncher\Data\Manifests'
-if (Test-Path $epicMan) {
+if ($epicOn -and (Test-Path $epicMan)) {
   foreach ($f in (Get-ChildItem $epicMan -Filter '*.item')) {
     try { $j = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
     if (-not $j.AppName) { continue }
@@ -195,7 +199,7 @@ if (Test-Path $epicMan) {
 # установленные — новый лаунчер (com.epicgames.eglv2\installations.jsonl, последняя запись по каждой установке)
 $egl2 = Join-Path $env:LOCALAPPDATA 'com.epicgames.eglv2'
 $instF = Join-Path $egl2 'installations.jsonl'
-if (Test-Path $instF) {
+if ($epicOn -and (Test-Path $instF)) {
   $last = @{}
   foreach ($line in [IO.File]::ReadAllLines($instF, [Text.Encoding]::UTF8)) {
     if ($line -notmatch '"installationId"') { continue }
@@ -211,8 +215,8 @@ if (Test-Path $instF) {
 }
 # каталог (названия, обложки, категории) и библиотека аккаунта — из кэша нового лаунчера
 $catF = Join-Path $egl2 'cache\prod\catalog-cache.json'
-if (Test-Path $catF) { try { $c = G (Read-Json $catF) 'items'; if ($c) { foreach ($k in @($c.Keys)) { $it = G $c[$k] 'item'; if ($it) { $cat[[string]$k] = $it } } } } catch {} }
-foreach ($acc in @(Get-ChildItem (Join-Path $egl2 'cache\prod\account') -Directory -ErrorAction SilentlyContinue)) {
+if ($epicOn -and (Test-Path $catF)) { try { $c = G (Read-Json $catF) 'items'; if ($c) { foreach ($k in @($c.Keys)) { $it = G $c[$k] 'item'; if ($it) { $cat[[string]$k] = $it } } } } catch {} }
+foreach ($acc in @(if ($epicOn) { Get-ChildItem (Join-Path $egl2 'cache\prod\account') -Directory -ErrorAction SilentlyContinue })) {
   $lf = Join-Path $acc.FullName 'library-cache.json'
   if (Test-Path $lf) {
     try {
@@ -229,7 +233,7 @@ foreach ($acc in @(Get-ChildItem (Join-Path $egl2 'cache\prod\account') -Directo
 }
 # старый лаунчер: купленные — из catcache.bin (base64 JSON), если нового кэша нет
 $cc = Join-Path $env:LOCALAPPDATA 'EpicGamesLauncher\Saved\Data\Catalog\catcache.bin'
-if ((Test-Path $cc) -and -not @($eg.Values | Where-Object { $_.owned }).Count) {
+if ($epicOn -and (Test-Path $cc) -and -not @($eg.Values | Where-Object { $_.owned }).Count) {
   try {
     $arr = Parse-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(([IO.File]::ReadAllText($cc)).Trim())))
     foreach ($it in @($arr)) {
@@ -269,7 +273,7 @@ foreach ($an in @($eg.Keys)) {
   [void]$games.Add($o)
   if ($inst) { $n++ } else { $nOwn++ }
 }
-Write-Host ("  Epic Games: установлено — {0}, в библиотеке ещё — {1}" -f $n, $nOwn)
+if ($epicOn) { Write-Host ("  Epic Games: установлено — {0}, в библиотеке ещё — {1}" -f $n, $nOwn) }
 
 # ---------- GOG ----------
 $n = 0
