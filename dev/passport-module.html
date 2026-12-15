@@ -74,6 +74,8 @@
     const xp = parts.done + parts.hours + parts.ach + parts.ch, lvl = levelOf(xp);
     return {xp, lvl, title:titleOf(lvl), parts, games:gs.length, done:done.length, h:Math.round(hrs), achGot, plat, ch};
   }
+  // v17.9: для «карточки игрока» в шапке — уровень, звание, опыт до следующего уровня
+  window.passInfo = () => { const c = calc(lib); return {lvl:c.lvl, title:c.title, xp:c.xp, from:need(c.lvl), to:need(c.lvl+1)}; };
   window.passCalc = L => { const c = calc(L); return {xp:c.xp, lvl:c.lvl, done:c.done, h:c.h, ach:c.achGot, plat:c.plat, ch:c.ch, n:c.games}; };
 
   // общий вид игр: свои (lib) и друга (полка) приводятся к {t,s,r,g,h,f,c}

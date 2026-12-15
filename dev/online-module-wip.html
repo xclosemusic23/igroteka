@@ -3,6 +3,8 @@
 .netfoot{position:sticky;bottom:-12px;margin:14px -8px -12px;padding:10px 12px 12px;background:var(--panel);border-top:1px solid var(--line);z-index:2}
 .netfoot .nb{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:13px}
 .netfoot .nb:hover{background:var(--panel2);color:var(--text)}
+.netfoot .nf-avs{display:flex;margin-left:auto;padding-left:6px}
+.netfoot .nf-avs i{width:20px;height:20px;border-radius:50%;margin-left:-6px;border:2px solid var(--panel);background:#3a3f4b center 20%/cover;font-style:normal;font-size:10px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
 .netfoot .dot{width:8px;height:8px;border-radius:50%;background:#555c69;flex:none}
 .netfoot .dot.on{background:var(--done);box-shadow:0 0 6px var(--done)}
 .netfoot .badge,.nf-tab .badge{background:var(--accent);color:#1a1206;border-radius:9px;padding:0 6px;font-size:11px;font-weight:700;margin-left:auto}
@@ -287,15 +289,17 @@ const NET = (() => {
   const openInbox = () => { view.tab = "inbox"; openFriends(); };
 
   /* ---------- строчка внизу слева ---------- */
-  function foot(){
+  // v17.9: ник, паспорт и «в сети» переехали в карточку игрока сверху справа; внизу слева — только друзья
+  function foot(){ footInner(); try{ if(typeof renderProfile==="function") renderProfile(); }catch(e){} }
+  function footInner(){
     let el = document.getElementById("netFoot");
     if(!el){ el = document.createElement("div"); el.className = "netfoot"; el.id = "netFoot"; document.querySelector("aside").appendChild(el);
-      el.onclick = e => { if(e.target.closest("[data-fb]")) return openFb(); if(e.target.closest(".nick") && window.openPassport) return openPassport(); if(!(me && myUser)) return goOnline(); $("#frBack").classList.contains("show") ? closePanel() : openFriends(); }; }
+      el.onclick = e => { if(e.target.closest("[data-fb]")) return openFb(); if(!(me && myUser)) return goOnline(); $("#frBack").classList.contains("show") ? closePanel() : openFriends(); }; }
     if(!me){ const rn = getS(K_REM,"1")==="1" ? getS(K_NICK,"") : "";
-      el.innerHTML = `<div class="nb" title="${rn ? "Нажми — и ты снова в сети, без пароля" : "Друзья, их полки, советы и вызовы. Необязательно."}"><span class="dot"></span>${rn ? `<span class="nick" style="color:var(--muted)">${E(rn)}</span><span style="font-size:12px">· офлайн — войти</span>` : "☁ Войти в сеть"}</div>` + fbRow(); return; }
+      el.innerHTML = `<div class="nb" title="${rn ? "Нажми — и ты снова в сети, без пароля" : "Друзья, их полки, советы и вызовы. Необязательно."}"><span class="dot"></span>${rn ? `👥 Друзья <span style="font-size:12px">· офлайн — войти</span>` : "☁ Войти в сеть"}</div>` + fbRow(); return; }
     if(!myUser){ el.innerHTML = `<div class="nb"><span class="dot"></span>Подключаюсь…</div>`; return; }
-    const n = badgeN(), onl = [...friends.values()].filter(isOnline).length;
-    el.innerHTML = `<div class="nb">${myUser.av?`<span class="av" style="width:22px;height:22px;background-image:url('${E(myUser.av)}');background-position:center 20%"></span>`:""}<span class="dot on"></span><span class="nick">${E(myUser.nick)}</span><span style="font-size:12px">· друзья${onl?` ${onl} в сети`:""}</span>${n?`<span class="badge">${n}</span>`:""}</div>`;
+    const n = badgeN(), on = [...friends.values()].filter(isOnline);
+    el.innerHTML = `<div class="nb" title="Друзья: полки, чат, вызовы">👥 Друзья<span style="font-size:12px">· ${on.length ? on.length+" в сети" : "никого в сети"}</span>${n?`<span class="badge">${n}</span>`:""}${on.length ? `<span class="nf-avs">${on.slice(0,3).map(f=>`<i title="${E(f.nick)}" style="${f.av?`background-image:url('${E(f.av)}')`:""}">${f.av?"":E((f.nick||"?")[0].toUpperCase())}</i>`).join("")}</span>` : ""}</div>`;
     el.insertAdjacentHTML("beforeend", fbRow());
   }
   const badgeN = () => reqIn.filter(r=>r.status==="pending").length + inbox.filter(x=>x.status==="new").length + outbox.filter(x=>x.type==="ch" && x.status==="done").length + chatUnreadAll();
@@ -323,13 +327,13 @@ const NET = (() => {
   // уйти в офлайн, но помнить вход (в следующий раз — без пароля)
   function goOffline(){
     wantOnline = false; pushStatus(true); stopAll(); me = null; myUser = null;
-    closePanel(); leaveFriend(); render(); foot(); toast("Ты в офлайне. Вернуться в сеть — внизу слева.");
+    closePanel(); leaveFriend(); render(); foot(); toast("Ты в офлайне. Вернуться в сеть — карточка сверху справа или «Друзья» внизу слева.");
   }
   async function logout(){
     pushStatus(true); wantOnline = false; setS(K_NICK, null); stopAll(); me = null; myUser = null;
     closePanel(); leaveFriend(); render(); foot();
     try{ await F.signOut(auth); }catch(e){}
-    toast("Ты вышел из аккаунта. Войти снова — внизу слева.");
+    toast("Ты вышел из аккаунта. Войти снова — карточка сверху справа или внизу слева.");
   }
   async function submit(){
     const mail = $("#netMail").value.trim(), pass = $("#netPass").value, nick = $("#netNick").value.trim().replace(/\s+/g," ");
@@ -1279,6 +1283,11 @@ const NET = (() => {
     window.addEventListener("online", () => { if(wantOnline && !F) load().catch(()=>{}); });
   }
   window.NETP = { me: () => (me && myUser) ? {uid: me.uid, nick: myUser.nick, av: myUser.av||""} : null,
+    // v17.9: для карточки игрока в шапке
+    state: () => ({ online: !!(me && myUser), busy: !!foot.connecting || (!!me && !myUser), nick: myUser ? myUser.nick : (getS(K_REM,"1")==="1" ? getS(K_NICK,"") : ""),
+      av: myUser && myUser.av || "", badge: (me && myUser) ? badgeN() : 0, dev: isDev(),
+      on: (me && myUser) ? [...friends.values()].filter(isOnline).map(f=>({nick:f.nick, av:f.av||""})) : [] }),
+    goOnline: () => goOnline(), goOffline: () => goOffline(), openFriends: () => openFriends(), openFb: () => openFb(),
     friends: () => [...friends.values()].map(f => ({uid: f.uid, nick: f.nick, av: f.av||"", online: isOnline(f)})),
     shelf: async uid => { if(shelfCache[uid] === undefined) await loadShelf(uid); const s = shelfCache[uid]; return s && !s.err ? s : null; } };
   return {init, openLogin, openFriends};

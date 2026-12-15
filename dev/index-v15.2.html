@@ -272,7 +272,32 @@ textarea{resize:vertical;min-height:110px}
 .prof{position:relative}
 .prof-btn{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 12px 5px 5px;cursor:pointer;white-space:nowrap}
 .prof-btn i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#1a1206;background:var(--accent)}
-.prof-menu{position:absolute;right:0;top:44px;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-width:230px;padding:6px;box-shadow:0 12px 30px #000c;display:none;z-index:5}
+.prof-btn .pav-w{position:relative;display:flex}
+.prof-btn i.pav,.pm-card i.pav{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#1a1206;background:var(--accent) center 20%/cover}
+.pm-card i.pav.big{width:48px;height:48px;font-size:20px;flex:none}
+.pdot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#5c6270;border:2px solid var(--panel2)}
+.pdot.on{background:var(--done)}
+.prof-btn .pname{font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.plvl{font-size:11px;font-weight:800;color:#1a1206;background:var(--accent);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.pbadge{font-size:11px;font-weight:700;color:#fff;background:#e5484d;border-radius:9px;padding:0 6px;font-style:normal}
+.prof-menu .pm-card{display:flex;align-items:center;gap:12px;padding:12px;margin:2px 2px 6px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;justify-content:flex-start}
+.pm-card .pm-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px} .pm-card .pm-who b{font-size:15px} .pm-card small{color:var(--muted);font-size:12px}
+.pm-card .plvl{align-self:flex-start}
+.pm-bar{height:6px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:4px} .pm-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.prof-menu .pm-it{align-items:center;justify-content:flex-start} .prof-menu .pm-it span{margin-left:0}
+.prof-menu .pm-it .pm-avs,.prof-menu .pm-it .pm-sw,.prof-menu .pm-it .pm-ok{margin-left:auto}
+.prof-menu .pm-it .pdot{position:static;border:0;width:8px;height:8px}
+.pm-avs{display:flex} .pm-avs i{width:20px;height:20px;border-radius:50%;margin-left:-6px;border:2px solid var(--panel);background:#3a3f4b center 20%/cover;font-style:normal;font-size:10px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
+.pm-sw{width:34px;height:18px;border-radius:10px;background:#3a3f4b;position:relative;flex:none} .pm-sw i{position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#cfd3dc;transition:left .15s}
+.pm-sw.on{background:var(--done)} .pm-sw.on i{left:18px;background:#fff}
+.pm-ok{color:var(--accent)!important;font-size:14px!important}
+.pm-cap{padding:4px 10px!important;color:var(--muted);font-size:12px;cursor:default!important} .pm-cap:hover{background:none!important}
+.prof-menu .pm-card div{padding:0;border-radius:0;cursor:inherit;display:block} .prof-menu .pm-card div:hover{background:none}
+.prof-menu .pm-card .pm-who{display:flex;flex-direction:column;gap:3px} .prof-menu .pm-card:hover{border-color:var(--accent)}
+.prof-menu .pm-card .pm-bar{height:6px;border-radius:4px;background:#ffffff1a;overflow:hidden;margin-top:4px}
+.prof{z-index:40} .prof-menu{z-index:40;color:var(--text)} body.skin-ps1 .prof-menu{color:#f0f0f0}
+.prof-menu .act{color:var(--accent)} .prof-menu .act.sm{color:var(--muted);font-size:12.5px}
+.prof-menu{position:absolute;right:0;top:44px;background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:290px;padding:6px;box-shadow:0 12px 30px #000c;display:none;z-index:5}
 .prof-menu.show{display:block}
 .prof-menu div{padding:8px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
 .prof-menu div:hover{background:var(--panel2)}
@@ -1012,8 +1037,8 @@ window.TOUR_ALL = [
   ["#srcList", "Где игра", "Установлено на ПК, Steam, Epic Games, порты и скачанные, не установлено. Epic подключается по желанию — строчкой «＋ Подключить Epic Games»."],
   ["#batRow", "Заряд устройств", "Клавиатура, мышь, наушники по Bluetooth и геймпад DualSense. Когда заряд низкий — напомнит."],
   ["#setBtn", "⚙ Настройки", "Игры и ПК (поиск игр, Steam-ключ, Epic, RetroAchievements), вид и звук, данные и копии, «О программе». Там же — полный справочник «❓ Как пользоваться»."],
-  [".netfoot", "Друзья и сеть", "По желанию: войди в сеть — и добавляй друзей по коду, смотри их полки, переписывайся, зови поиграть и заказывай игры-вызовы."],
-  ["#profBtn", "Профили", "У каждого свой список: можно завести профиль для брата или друга."],
+  [".netfoot", "Друзья", "По желанию: войди в сеть — и добавляй друзей по коду, смотри их полки, переписывайся, зови поиграть и заказывай игры-вызовы. Здесь видно, кто сейчас в сети."],
+  ["#profBtn", "Карточка игрока", "Твой аватар, ник и уровень. Нажми — мини-паспорт с опытом, «Мой паспорт», друзья, переключатель «В сети», профили списков (свой список для брата или друга) и письмо разработчику."],
 ];
 function runTour(){
   return new Promise(done=>{
@@ -1047,7 +1072,7 @@ function runTour(){
 const GUIDE = [
  ["start","🏠 Главное", `<p>Игротека — твоя полка игр: что прошёл, во что играешь, что хочешь пройти. Все данные лежат у тебя на компьютере, в папке Игротеки.</p>
   <ul><li><b>Меню слева</b>: ▶ Продолжить (главная), 🎲 Во что поиграть?, 🏆 Прогресс, 🎨 Оформление, 🛒 Каталог и скидки. Ниже — «Где игра», Жанры, Серии и Подборки (сворачиваются кликом по заголовку).</li>
-  <li><b>Шапка</b>: фильтры по статусу, поиск, сортировка, размер плиток, вид <b>Плитка / Полка</b>; справа — заряд устройств, 📰 Что нового, ⬆ обновления, ⚙ Настройки и профиль.</li>
+  <li><b>Шапка</b>: фильтры по статусу, поиск, сортировка, размер плиток, вид <b>Плитка / Полка</b>; справа — заряд устройств, 📰 Что нового, ⬆ обновления, ⚙ Настройки и <b>карточка игрока</b> (паспорт, друзья, «в сети», профили списков).</li>
   <li><b>Плитка</b>: наведи — увидишь часы, достижения, комментарий и «▶ Играть». Значок рядом и в углу — откуда игра: 🟦 Steam, 🎮 Epic, 🟪 GOG, 💻 ПК, 🕹 Эмулятор.</li>
   <li><b>Окно игры</b> (клик по плитке): статус, оценка, жанр, серия, «где я остановился», комментарий, обложка, запуск.</li>
   <li><b>Статусы</b>: Играю, Пройдено, Не пройдено, Брошено, Не начато, Хочу пройти.</li></ul>
@@ -1068,12 +1093,12 @@ const GUIDE = [
  ["look","🎨 Оформление", `<p>Слева <b>🎨 Оформление</b> (и ⚙ → «Вид и звук»): Классика, 2026, Террария, Ретро PS1 и свой фон. Применяется сразу.</p>
   <p>⚙ → «Вид и звук» → <b>«Что показывать»</b>: можно спрятать полосу «▶ Продолжить» и значки заряда. Там же — <b>🔊 Звуки</b>: звуки полки, кнопок и уведомлений от друзей.</p>`],
  ["prog","🏆 Прогресс", `<ul><li><b>Итоги</b> — статистика по годам: пройдено, часы, любимый жанр; открытку «Итоги года» можно сохранить картинкой.</li>
-  <li><b>Паспорт</b> — уровень игрока и звание. Опыт — за прохождения (длинные игры дают больше), часы, достижения, платины и вызовы. Рейтинг среди друзей. Открыть — нажми на свой ник внизу слева.</li>
+  <li><b>Паспорт</b> — уровень игрока и звание. Опыт — за прохождения (длинные игры дают больше), часы, достижения, платины и вызовы. Рейтинг среди друзей. Открыть — карточка игрока сверху справа → «🪪 Мой паспорт».</li>
   <li><b>Альбом</b> — коллекционная карточка за каждую пройденную игру. Редкость зависит от часов и достижений; за вызов и платину — особые рамки.</li>
   <li><b>Награды</b> — достижения самой Игротеки. А при отметке «Пройдено» можно сделать <b>🏆 сертификат прохождения</b>.</li></ul>`],
  ["friends","👥 Друзья", `<p>Сеть — по желанию, Игротека отлично работает и без неё.</p>
-  <ul><li>Внизу слева <b>«Войти в сеть»</b> — вход или регистрация: ник, почта и пароль.</li>
-  <li><b>Твой код</b> — там же, нажми, чтобы скопировать и отправить другу. Друга добавляют по коду или нику: «+ Добавить».</li>
+  <ul><li><b>Карточка игрока</b> сверху справа (или «Войти в сеть» внизу слева) — вход или регистрация: ник, почта и пароль. Там же переключатель «В сети».</li>
+  <li><b>Твой код</b> — в панели «Друзья», нажми, чтобы скопировать и отправить другу. Друга добавляют по коду или нику: «+ Добавить».</li>
   <li><b>Полка друга</b> — его игры, статусы и часы; можно открыть карточку игры и добавить её себе в «Хочу пройти».</li>
   <li><b>Чат</b>: реакции, «✓✓ прочитано», картинки (📎 или Ctrl+V), «🎮 Позвать поиграть». Сами появляются события: «прошёл игру», «принял вызов».</li>
   <li><b>Заказать игру</b> — вызов другу: игра, условие и срок; за выполнение — опыт. <b>Посоветовать игру</b> — попадёт ему в «Хочу пройти».</li>
@@ -1141,12 +1166,30 @@ async function loadProfileData(){
   window.libReady = true;   // v17.7.1: до этого момента в lib лежит стартовый список-пример — сохранять его нельзя
 }
 const DEFAULT_GENRES = (window.LIBRARY && window.LIBRARY.genres) || ["Экшн","Шутеры","РПГ","Гонки"];
+// v17.9: «карточка игрока» сверху справа — аватар, ник, уровень, «в сети»; в меню — паспорт, друзья, сеть, профили списков
 function renderProfile(){
   const p = profiles.find(x=>x.id===cur) || profiles[0];
-  $("#profBtn").innerHTML = `<i>${esc((p.name||"?").trim()[0]||"?").toUpperCase()}</i>${esc(p.name)} ▾`;
-  $("#profMenu").innerHTML = profiles.map(x=>`<div class="${x.id===cur?"on":""}" data-p="${x.id}">${esc(x.name)} ${x.id===cur?"<span>сейчас</span>":""}</div>`).join("")
-    + `<hr><div class="act" data-a="new">+ Новый профиль</div><div class="act" data-a="rename">Переименовать этот профиль</div>`
-    + (profiles.length>1 ? `<div class="act" data-a="delete">Удалить этот профиль</div>` : "");
+  const N = (window.NETP && NETP.state) ? NETP.state() : {online:false, nick:"", av:"", badge:0, on:[]};
+  let pi = null; try{ if(window.passInfo && window.libReady) pi = passInfo(); }catch(e){}
+  const name = N.online && N.nick ? N.nick : p.name;
+  const av = N.av ? `<i class="pav" style="background-image:url('${esc(N.av)}')"></i>` : `<i class="pav">${esc((name||"?").trim()[0]||"?").toUpperCase()}</i>`;
+  $("#profBtn").innerHTML = `<span class="pav-w">${av}<b class="pdot ${N.online?"on":""}"></b></span><span class="pname">${esc(name)}</span>`
+    + (pi ? `<span class="plvl">ур. ${pi.lvl}</span>` : "") + (N.badge ? `<span class="pbadge">${N.badge}</span>` : "");
+  $("#profBtn").title = (N.online ? "В сети" : "Не в сети") + (profiles.length>1 ? " · список: "+p.name : "");
+  const pct = pi ? Math.max(0, Math.min(100, Math.round((pi.xp-pi.from)*100/Math.max(1, pi.to-pi.from)))) : 0;
+  const fmt = n => Math.round(n).toLocaleString("ru");
+  const fr = N.on || [];
+  $("#profMenu").innerHTML =
+    `<div class="pm-card" data-m="pass">${av.replace('class="pav"','class="pav big"')}<div class="pm-who"><b>${esc(name)}</b>${pi?`<small>${esc(pi.title)}</small>`:""}
+       ${pi?`<div class="pm-bar"><i style="width:${pct}%"></i></div><small>${fmt(pi.xp)} / ${fmt(pi.to)} XP</small>`:""}</div>${pi?`<span class="plvl">ур. ${pi.lvl}</span>`:""}</div>`
+    + `<div class="pm-it" data-m="pass">🪪 Мой паспорт</div>`
+    + `<div class="pm-it" data-m="friends">👥 Друзья${N.online ? ` <span>· ${fr.length ? fr.length+" в сети" : "никого в сети"}</span>` : ` <span>· войди в сеть</span>`}${N.badge?`<em class="pbadge">${N.badge}</em>`:""}${fr.length?`<span class="pm-avs">${fr.slice(0,3).map(f=>`<i style="${f.av?`background-image:url('${esc(f.av)}')`:""}">${f.av?"":esc((f.nick||"?")[0].toUpperCase())}</i>`).join("")}</span>`:""}</div>`
+    + `<div class="pm-it" data-m="net"><b class="pdot ${N.online?"on":""}"></b> В сети <span class="pm-sw ${N.online?"on":""}"><i></i></span></div>`
+    + `<hr><div class="pm-cap">Профили списков</div>`
+    + profiles.map(x=>`<div class="pm-it ${x.id===cur?"on":""}" data-p="${x.id}">${esc(x.name)}${x.id===cur?` <span class="pm-ok">✓</span>`:""}</div>`).join("")
+    + `<div class="pm-it act" data-a="new">＋ Новый профиль</div><div class="pm-it act sm" data-a="rename">Переименовать этот профиль</div>`
+    + (profiles.length>1 ? `<div class="pm-it act sm" data-a="delete">Удалить этот профиль</div>` : "")
+    + `<hr><div class="pm-it" data-m="fb">${N.dev ? "📬 Отзывы игроков" : "✉ Написать разработчику"}</div>`;
 }
 async function askName(title, value=""){
   const ok = await ask(title, `<input class="ask-input" id="askName" maxlength="30" value="${esc(value)}" placeholder="${title.includes("подборк")?"Например, Игра года 2026":"Например, Илья"}">`, "Готово");
@@ -2726,8 +2769,13 @@ $("#gmYes").onclick=async()=>{
 $("#genreEdit").onclick=e=>{ e.stopPropagation(); openGenres(); };
 $("#size").oninput=e=>{ ui.size=+e.target.value; document.documentElement.style.setProperty("--card",ui.size+"px"); saveUi(); };
 $("#addBtn").onclick=()=>openEditor(null);
-$("#profBtn").onclick=e=>{ e.stopPropagation(); $("#profMenu").classList.toggle("show"); };
-$("#profMenu").onclick=e=>{ const d=e.target.closest("div"); if(!d) return; $("#profMenu").classList.remove("show");
+$("#profBtn").onclick=e=>{ e.stopPropagation(); const m=$("#profMenu"); if(!m.classList.contains("show")) renderProfile(); m.classList.toggle("show"); };
+$("#profMenu").onclick=e=>{ const d=e.target.closest("[data-p],[data-a],[data-m]"); if(!d) return; e.stopPropagation(); $("#profMenu").classList.remove("show");
+  const N = window.NETP && NETP.state ? NETP.state() : null, m = d.dataset.m;
+  if(m==="pass"){ if(window.openPassport) openPassport(); return; }
+  if(m==="friends"){ if(!N) return; return N.online ? NETP.openFriends() : NETP.goOnline(); }
+  if(m==="net"){ if(!N) return; return N.online ? NETP.goOffline() : NETP.goOnline(); }
+  if(m==="fb"){ if(!N) return; return N.online ? NETP.openFb() : (toast("Писать разработчику можно, когда ты в сети"), NETP.goOnline()); }
   if(d.dataset.p && d.dataset.p!==cur) switchProfile(d.dataset.p); else if(d.dataset.a) profileAction(d.dataset.a); };
 document.addEventListener("click",()=>$("#profMenu").classList.remove("show"));
 $("#exportBtn").onclick=exportBackup;
