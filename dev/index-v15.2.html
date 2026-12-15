@@ -154,9 +154,12 @@ input[type=date]{color-scheme:dark}
 .pick .pt{font-size:18px;font-weight:700;padding:0 20px}
 .pick .ps{color:var(--muted);font-size:13px;margin:4px 0 16px}
 /* v17.9: откуда игра — значок рядом с «▶ Играть» и в углу плитки */
-.playrow{margin-top:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.playrow .play{margin-top:0}
-.store-chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;background:#ffffff14;border:1px solid #ffffff24;color:#e8e8ee;white-space:nowrap}
+.playrow{margin-top:auto;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.playrow .play{margin-top:0;flex:none}
+.store-chip .sc-t{font-style:normal}
+.card{container-type:inline-size}
+@container (max-width:200px){ .store-chip .sc-t{display:none} .store-chip{padding:4px 6px} }
+.store-chip{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:7px;background:#ffffff14;border:1px solid #ffffff24;color:#e8e8ee;white-space:nowrap}
 .store-ic,.poster img.store-ic{width:14px;height:14px;display:inline-block;vertical-align:-2px;border-radius:3px;object-fit:contain;position:static}
 #srcList .srcl{font-style:normal;display:inline-flex;align-items:center;gap:6px}
 .store-dot .store-ic,.poster .store-dot img.store-ic{display:block}
@@ -1288,16 +1291,32 @@ function allGenres(){ const out=[...(lib.genres||[])]; for(const g of lib.games)
 // v17.5: купленные в Steam, но не установленные («Steam (не начато)» / «Steam (не установлена)») — НЕ установлены
 const NOT_INST_RE = /не установлена|не начато|RetroAchievements/i, OWNED_RE = /^(Steam|Epic) \((не начато|не установлена)\)/i;
 function pcMatch(p, g){ return (p.steam && appidOf(g)===p.steam) || (g.pcKey && g.pcKey===p.key) || (p.statKey && g.statKey===p.statKey) || norm(cleanT(g.title))===norm(p.name); }
+// v17.9.1: быстрый поиск — индекс игр с ПК (по Steam-номеру, ключу, statKey и названию) строится один раз,
+// а не «каждая игра × каждая запись с ПК» (на 700+ играх переключение вкладок думало секунду-две)
+let _pcIdx = null;
+function pcIdx(){
+  if(_pcIdx && _pcIdx.pc === PC && _pcIdx.n === (PC && PC.games ? PC.games.length : 0)) return _pcIdx;
+  const mk = () => ({steam:new Set(), key:new Set(), stat:new Set(), name:new Set()});
+  const idx = {pc: PC, n: PC && PC.games ? PC.games.length : 0, inst: mk(), owned: mk()};
+  for(const p of (PC && PC.games) || []){
+    const src = p.source || "", sets = [];
+    if(!NOT_INST_RE.test(src)) sets.push(idx.inst);
+    if(OWNED_RE.test(src)) sets.push(idx.owned);
+    for(const S of sets){ if(p.steam) S.steam.add(p.steam); if(p.key) S.key.add(p.key); if(p.statKey) S.stat.add(p.statKey); S.name.add(norm(p.name)); }
+  }
+  return _pcIdx = idx;
+}
+const _nt = new Map();   // кэш нормализованных названий
+function ntitle(g){ let v = _nt.get(g.title); if(v === undefined){ v = norm(cleanT(g.title)); if(_nt.size > 20000) _nt.clear(); _nt.set(g.title, v); } return v; }
+function idxHas(S, g){ const a = appidOf(g); return (a && S.steam.has(a)) || (g.pcKey && S.key.has(g.pcKey)) || (g.statKey && S.stat.has(g.statKey)) || S.name.has(ntitle(g)); }
 function installedSet(){
-  const s = new Set(); if(!PC) return s;
-  for(const p of (PC.games||[])){ if(NOT_INST_RE.test(p.source||"")) continue;
-    for(const g of lib.games) if(pcMatch(p, g)) s.add(g.id); }
+  const s = new Set(); if(!PC) return s; const S = pcIdx().inst;
+  for(const g of lib.games) if(idxHas(S, g)) s.add(g.id);
   return s;
 }
 function ownedSet(inst){
-  const s = new Set(); if(!PC) return s;
-  for(const p of (PC.games||[])){ if(!OWNED_RE.test(p.source||"")) continue;
-    for(const g of lib.games) if(!inst.has(g.id) && pcMatch(p, g)) s.add(g.id); }
+  const s = new Set(); if(!PC) return s; const S = pcIdx().owned;
+  for(const g of lib.games) if(!inst.has(g.id) && idxHas(S, g)) s.add(g.id);
   return s;
 }
 let _inst = null, _owned = null;
@@ -1351,7 +1370,7 @@ function cardHTML(g){
         ${g.stopNote && g.status!=="done" ? `<div class="stopn">📍 ${esc(g.stopNote)}</div>` : ""}
         ${g.series ? `<div class="sern">📚 ${esc(g.series)}${g.seriesNo?" · "+esc(g.seriesNo):""}</div>` : ""}
         <div class="cm ${g.comment?"":"empty"}">${g.comment ? esc(g.comment) : "Комментария пока нет"}</div>
-        <div class="playrow"><button class="play" data-play="${g.id}">▶ Играть</button>${(()=>{ const so=storeOf(g); return so?`<span class="store-chip st-${so[0]}" title="Игра в ${so[2]}">${storeIc(so)} ${so[2]==="Epic Games"?"Epic":so[2]}</span>`:""; })()}</div>
+        <div class="playrow"><button class="play" data-play="${g.id}">▶ Играть</button>${(()=>{ const so=storeOf(g); return so?`<span class="store-chip st-${so[0]}" title="Игра в ${so[2]}">${storeIc(so)}<em class="sc-t"> ${so[2]==="Epic Games"?"Epic":so[2]}</em></span>`:""; })()}</div>
       </div>
     </div>
     <div class="name" title="${esc(g.title)}">${esc(g.title)}</div>
