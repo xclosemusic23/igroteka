@@ -24,7 +24,8 @@ try {
 } catch {}
 # ---------- диагностика «подключено или нет» (v17.9.1, только если есть data\battery-diag.flag) ----------
 try {
-  if (Test-Path (Join-Path $root 'data\battery-diag.flag')) {
+  $df = Join-Path $root 'data\battery-diag.flag'
+  if ((Test-Path $df) -and (([IO.File]::ReadAllText($df)).Trim() -eq '1')) {
     $diag = @()
     foreach ($d in @(Get-PnpDevice | Where-Object { $_.InstanceId -like 'BTHLE\DEV_*' -or $_.InstanceId -like 'BTHENUM\*' -or $_.InstanceId -like 'BTHLEDevice\*' -or $_.InstanceId -like 'HID\{00001124*' -or $_.InstanceId -like 'HID\{00001812*' })) {
       $pp = @(Get-PnpDeviceProperty -InstanceId $d.InstanceId -ErrorAction SilentlyContinue | Where-Object { $_.Data -ne $null -and "$($_.Type)" -ne 'Empty' -and "$($_.KeyName)" -match '(?i)status|problem|present|connect|battery|container|last|reported|{83DA6326|{2BD67D8B|{104EA319|{4340A6C5|{A35996AB|{540B947E|{78C34FC8' })
