@@ -372,8 +372,14 @@ namespace Igroteka
                 if (!File.Exists(placeFile)) return;
                 string[] p = File.ReadAllText(placeFile).Trim().Split(',');
                 var r = new Rectangle(int.Parse(p[0]), int.Parse(p[1]), int.Parse(p[2]), int.Parse(p[3]));
+                // v17.9.2: окно годится, только если полоса заголовка видна на каком-то экране — иначе его не за что ухватить
                 bool onScreen = false;
-                foreach (Screen s in Screen.AllScreens) if (s.WorkingArea.IntersectsWith(r)) onScreen = true;
+                foreach (Screen s in Screen.AllScreens)
+                {
+                    Rectangle w = s.WorkingArea;
+                    int ty = r.Y + 12, tx = r.X + r.Width / 2;
+                    if (ty >= w.Top && ty < w.Bottom - 8 && tx >= w.Left && tx < w.Right) onScreen = true;
+                }
                 if (onScreen && r.Width >= 600 && r.Height >= 400) { Bounds = r; }
                 if (p.Length > 4 && p[4] == "1") WindowState = FormWindowState.Maximized;
             }

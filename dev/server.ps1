@@ -623,6 +623,59 @@ try { Backup-Start } catch { Log "start backup failed: $_" }
 Open-Window
 $started = Get-Date
 $conns = New-Object System.Collections.ArrayList   # соединения ждут, пока браузер пришлёт запрос
+# v17.9.2: окно Игротеки уехало заголовком за край экрана (после смены разрешения/второго монитора) — вернуть его, чтобы было за что ухватиться
+$script:winFixReady = $null
+function Fix-WindowPos {
+  if ($OwnerPid -le 0) { return }
+  if ($null -eq $script:winFixReady) {
+    try {
+      Add-Type -ErrorAction Stop -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class IgroWin {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int cbSize; public RECT rcMonitor; public RECT rcWork; public int dwFlags; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(POINT p, int flags);
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, int flags);
+  [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO mi);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, int f);
+  // 1 — окно сдвинуто, 0 — всё в порядке
+  public static int Fix(IntPtr h) {
+    if (h == IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h) || IsZoomed(h)) return 0;
+    RECT r; if (!GetWindowRect(h, out r)) return 0;
+    int w = r.R - r.L, ht = r.B - r.T;
+    // точки на полосе заголовка: если хоть одна на рабочей области какого-то экрана — ухватиться можно
+    int y = r.T + 12;
+    foreach (int x in new int[] { r.L + w / 2, r.L + 120, r.R - 160 }) {
+      POINT p; p.X = x; p.Y = y;
+      IntPtr m = MonitorFromPoint(p, 0);
+      if (m != IntPtr.Zero) { MONITORINFO mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(mi);
+        if (GetMonitorInfo(m, ref mi) && y >= mi.rcWork.T && y < mi.rcWork.B - 8 && x >= mi.rcWork.L && x < mi.rcWork.R) return 0; }
+    }
+    MONITORINFO n = new MONITORINFO(); n.cbSize = Marshal.SizeOf(n);
+    if (!GetMonitorInfo(MonitorFromWindow(h, 2), ref n)) return 0;
+    RECT a = n.rcWork;
+    int nw = Math.Min(w, a.R - a.L), nh = Math.Min(ht, a.B - a.T);
+    int nx = Math.Max(a.L, Math.Min(r.L, a.R - nw)), ny = Math.Max(a.T, Math.Min(r.T, a.B - nh));
+    SetWindowPos(h, IntPtr.Zero, nx, ny, nw, nh, 0x0014); // NOZORDER | NOACTIVATE
+    return 1;
+  }
+}
+'@
+      $script:winFixReady = $true
+    } catch { $script:winFixReady = $false; Log "winfix: $_" }
+  }
+  if (-not $script:winFixReady) { return }
+  try {
+    $h = (Get-Process -Id $OwnerPid -ErrorAction Stop).MainWindowHandle
+    if ([IgroWin]::Fix($h) -eq 1) { Log 'winfix: окно было за краем экрана — возвращено' }
+  } catch {}
+}
+
 while ($true) {
   while ($listener.Pending()) { [void]$conns.Add(@{ c = $listener.AcceptTcpClient(); t = Get-Date }) }
   $did = $false
@@ -642,7 +695,7 @@ while ($true) {
   }
   if (((Get-Date) - $script:lastPoll).TotalSeconds -ge 5) { $script:lastPoll = Get-Date; try { Poll-Sessions } catch { Log "poll: $_" }
     # пока открыта программа Igroteka.exe (даже свёрнутая к часам) — сервер не выключается
-    if ($OwnerPid -gt 0) { if (Get-Process -Id $OwnerPid -ErrorAction SilentlyContinue) { $script:lastPing = Get-Date; $script:everPinged = $true } else { $OwnerPid = 0 } } }
+    if ($OwnerPid -gt 0) { if (Get-Process -Id $OwnerPid -ErrorAction SilentlyContinue) { $script:lastPing = Get-Date; $script:everPinged = $true; Fix-WindowPos } else { $OwnerPid = 0 } } }
   if (-not $did) {
     Start-Sleep -Milliseconds 20
     $idle = ((Get-Date) - $script:lastPing).TotalSeconds
