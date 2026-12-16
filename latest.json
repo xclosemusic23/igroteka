@@ -1,6 +1,6 @@
 {
-  "version": "17.9.1",
-  "date": "2026-12-15",
-  "notes": "• v17.9.1 — заряд показывает только подключённые устройства, наушники без двойных значков; быстрое переключение «Где игра» на больших списках; уведомления «в сети» и «запустил игру» без звука и реже.",
-  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.9.1.zip"
+  "version": "17.9.2",
+  "date": "2026-12-16",
+  "notes": "• v17.9.2 — если окно Игротеки уехало заголовком за верх экрана и его не за что ухватить, Игротека сама возвращает его на экран.",
+  "zip": "https://raw.githubusercontent.com/xclosemusic23/igroteka/main/releases/Igroteka-v17.9.2.zip"
 }
